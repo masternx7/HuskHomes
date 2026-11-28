@@ -93,6 +93,20 @@ public interface UserProvider {
                 .findFirst();
     }
 
+    /**
+     * Resolve a user by name across local online users, the networked user list, and the database.
+     *
+     * @param name the username to resolve (supports partial local usernames)
+     * @return an optional containing the resolved user
+     */
+    default Optional<User> findUser(@NotNull String name) {
+        return getOnlineUser(name).map(user -> (User) user)
+                .or(() -> getUserList().stream()
+                        .filter(user -> user.getName().equalsIgnoreCase(name))
+                        .findFirst())
+                .or(() -> getPlugin().getDatabase().getUser(name).map(SavedUser::getUser));
+    }
+
     default void editSavedUser(@NotNull User user, @NotNull Consumer<SavedUser> editor) {
         getPlugin().runAsync(() -> getSavedUser(user)
                 .ifPresent(result -> {

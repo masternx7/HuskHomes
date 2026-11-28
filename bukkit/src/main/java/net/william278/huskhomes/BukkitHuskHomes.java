@@ -112,6 +112,8 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
     @Setter
     private Spawn serverSpawn;
     @Setter
+    private Spawn serverSpawnPe;
+    @Setter
     private UnsafeBlocks unsafeBlocks;
     @Setter
     @Nullable
@@ -259,6 +261,11 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
     @Override
     public Optional<Spawn> getServerSpawn() {
         return Optional.ofNullable(serverSpawn);
+    }
+
+    @Override
+    public Optional<Spawn> getServerSpawnPe() {
+        return Optional.ofNullable(serverSpawnPe);
     }
 
     @Override

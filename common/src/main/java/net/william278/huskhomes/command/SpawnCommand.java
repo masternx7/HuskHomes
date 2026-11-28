@@ -24,6 +24,7 @@ import net.william278.huskhomes.position.Position;
 import net.william278.huskhomes.teleport.Teleport;
 import net.william278.huskhomes.teleport.Teleportable;
 import net.william278.huskhomes.user.CommandUser;
+import net.william278.huskhomes.user.User;
 import net.william278.huskhomes.util.TransactionResolver;
 import org.jetbrains.annotations.NotNull;
 
@@ -44,7 +45,10 @@ public class SpawnCommand extends Command {
 
     @Override
     public void execute(@NotNull CommandUser executor, @NotNull String[] args) {
-        final Optional<? extends Position> spawn = plugin.getSpawn();
+        final boolean bedrock = parseStringArg(args, 0)
+                .map(name -> plugin.findUser(name).map(User::isBedrockPlayer).orElse(false))
+                .orElseGet(() -> executor instanceof User user && user.isBedrockPlayer());
+        final Optional<? extends Position> spawn = plugin.getSpawn(bedrock);
         if (spawn.isEmpty()) {
             plugin.getLocales().getLocale("error_spawn_not_set")
                     .ifPresent(executor::sendMessage);

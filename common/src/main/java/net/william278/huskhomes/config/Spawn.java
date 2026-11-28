@@ -46,6 +46,12 @@ public class Spawn {
             ┃ Edit in-game using /setspawn ┃
             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛""";
 
+    static final String PE_CONFIG_HEADER = """
+            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+            ┃  Server /spawn (Bedrock/PE)  ┃
+            ┃  Edit using /setspawnpe      ┃
+            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛""";
+
     private double x;
     private double y;
     private double z;

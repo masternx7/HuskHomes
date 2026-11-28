@@ -208,6 +208,7 @@ locales:
   rtp_command_description: 'Teleporte aleatoriamente para o ambiente'
   spawn_command_description: 'Teleporte para o ponto de spawn'
   setspawn_command_description: 'Defina a posição de spawn'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: 'Solicite que todos se teleportem até você'
   tpall_command_description: 'Teleporte todos para a sua posição'
   huskhomes_command_description: 'Veja informações do plugin e recarregue as configurações'

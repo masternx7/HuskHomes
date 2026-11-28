@@ -208,6 +208,7 @@ locales:
   rtp_command_description: 'Teleport randomly into the wild'
   spawn_command_description: 'Teleport to spawn'
   setspawn_command_description: 'Set the spawn position'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: 'Request that everyone teleports to you'
   tpall_command_description: 'Teleport everyone to your position'
   huskhomes_command_description: 'View plugin information & reload configs'

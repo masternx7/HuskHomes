@@ -115,6 +115,7 @@ public interface CommandProvider {
         commands.add(new TpAllCommand(getPlugin()));
         commands.add(new SpawnCommand(getPlugin()));
         commands.add(new SetSpawnCommand(getPlugin()));
+        commands.add(new SetSpawnCommand(getPlugin(), true));
         commands.add(new BackCommand(getPlugin()));
         commands.add(new HuskHomesCommand(getPlugin()));
 

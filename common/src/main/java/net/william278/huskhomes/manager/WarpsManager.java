@@ -270,7 +270,12 @@ public class WarpsManager {
     }
 
     public void setWarpDescription(@NotNull String name, @NotNull String description) throws ValidationException {
-        final Optional<Warp> optionalWarp = plugin.getDatabase().getWarp(name);
+        this.setWarpDescription(name, false, description);
+    }
+
+    public void setWarpDescription(@NotNull String name, boolean bedrock,
+                                   @NotNull String description) throws ValidationException {
+        final Optional<Warp> optionalWarp = plugin.getDatabase().getWarpForPlatform(name, bedrock);
         if (optionalWarp.isEmpty()) {
             throw new ValidationException(ValidationException.Type.NOT_FOUND);
         }

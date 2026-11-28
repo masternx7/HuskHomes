@@ -208,6 +208,7 @@ locales:
   rtp_command_description: 'Телепортирайте се на случаен принцип в дивото'
   spawn_command_description: 'Телепортирайте се до спаун'
   setspawn_command_description: 'Поставете спаун позицията'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: 'Заявете всеки да се телепортира до Вас'
   tpall_command_description: 'Телепортирайте всички до Вашата позиция'
   huskhomes_command_description: 'Вижте информацията за плъгина и/или презаредете конфигурациите'

@@ -31,12 +31,19 @@ import static net.william278.huskhomes.config.Settings.CrossServerSettings.Globa
 
 public class SetSpawnCommand extends InGameCommand {
 
+    private final boolean bedrock;
+
     protected SetSpawnCommand(@NotNull HuskHomes plugin) {
+        this(plugin, false);
+    }
+
+    protected SetSpawnCommand(@NotNull HuskHomes plugin, boolean bedrock) {
         super(
-                List.of("setspawn"),
+                List.of(bedrock ? "setspawnpe" : "setspawn"),
                 "",
                 plugin
         );
+        this.bedrock = bedrock;
         setOperatorCommand(true);
     }
 
@@ -47,14 +54,24 @@ public class SetSpawnCommand extends InGameCommand {
         try {
             if (plugin.getSettings().getCrossServer().isEnabled() && global.isEnabled()) {
                 final String warpName = global.getWarpName();
-                plugin.getManager().warps().createWarp(warpName, position, true);
+                if (bedrock) {
+                    plugin.getManager().warps().createWarp(warpName, position, true, true);
+                } else {
+                    plugin.getManager().warps().createWarp(warpName, position, true);
+                }
                 plugin.getLocales().getRawLocale("spawn_warp_default_description").ifPresent(
-                        description -> plugin.getManager().warps().setWarpDescription(warpName, description)
+                        description -> plugin.getManager().warps().setWarpDescription(warpName, bedrock, description)
                 );
             } else {
-                plugin.setServerSpawn(position);
+                if (bedrock) {
+                    plugin.setServerSpawnPe(position);
+                } else {
+                    plugin.setServerSpawn(position);
+                }
             }
-            plugin.runSync(() -> plugin.setWorldSpawn(position));
+            if (!bedrock) {
+                plugin.runSync(() -> plugin.setWorldSpawn(position));
+            }
         } catch (ValidationException e) {
             e.dispatchWarpError(executor, plugin, global.getWarpName());
             return;

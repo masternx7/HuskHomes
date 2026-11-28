@@ -171,7 +171,7 @@ public abstract class EventListener {
     private void handleInboundRespawn(@NotNull OnlineUser teleporter) {
         final Optional<Position> bedPosition = teleporter.getBedSpawnPosition();
         if (bedPosition.isEmpty()) {
-            plugin.getSpawn().ifPresent(spawn -> {
+            plugin.getSpawn(teleporter.isBedrockPlayer()).ifPresent(spawn -> {
                 if (plugin.getSettings().getCrossServer().isEnabled()
                         && !spawn.getServer().equals(plugin.getServerName())) {
                     plugin.runSyncDelayed(() -> Teleport.builder(plugin)
@@ -279,7 +279,7 @@ public abstract class EventListener {
                 })
                 .or(() -> {
                     builder.type(Teleport.Type.TELEPORT);
-                    return plugin.getSpawn();
+                    return plugin.getSpawn(onlineUser.isBedrockPlayer());
                 })
                 .ifPresent(pos -> {
                     builder.target(pos);

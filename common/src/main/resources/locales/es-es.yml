@@ -208,6 +208,7 @@ locales:
   rtp_command_description: 'Teletransporte al azar en la naturaleza'
   spawn_command_description: 'Teletransportate al spawn'
   setspawn_command_description: 'Establecer la posición de desove'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: 'Solicita que todos se teletransporten hacia ti'
   tpall_command_description: 'Teletransporta a todos a tu posición'
   huskhomes_command_description: 'Ver la información del plugin y recargar la configuración'

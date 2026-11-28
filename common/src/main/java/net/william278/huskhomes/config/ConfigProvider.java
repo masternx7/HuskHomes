@@ -47,6 +47,7 @@ public interface ConfigProvider {
         loadLocales();
         loadServer();
         loadServerSpawn();
+        loadServerSpawnPe();
         loadUnsafeBlocks();
     }
 
@@ -146,6 +147,20 @@ public interface ConfigProvider {
     void setServerSpawn(@NotNull Spawn spawn);
 
     /**
+     * Get the server spawn position for Bedrock (Geyser/Floodgate) players, if set.
+     *
+     * @return the Bedrock spawn, or an empty optional if it has not been set
+     */
+    Optional<Spawn> getServerSpawnPe();
+
+    /**
+     * Set the server spawn position for Bedrock (Geyser/Floodgate) players.
+     *
+     * @param spawn the Bedrock spawn
+     */
+    void setServerSpawnPe(@NotNull Spawn spawn);
+
+    /**
      * Update the {@link Spawn} position to a location on the server.
      *
      * @param location the new {@link Spawn} location
@@ -166,6 +181,26 @@ public interface ConfigProvider {
     }
 
     /**
+     * Update the Bedrock {@link Spawn} position to a location on the server.
+     *
+     * @param location the new Bedrock {@link Spawn} location
+     */
+    default void setServerSpawnPe(@NotNull Location location) {
+        final Spawn spawn = new Spawn(location);
+        setServerSpawnPe(spawn);
+        saveServerSpawnPe(spawn);
+    }
+
+    default void saveServerSpawnPe(@NotNull Spawn spawn) {
+        YamlConfigurations.save(
+                getConfigDirectory().resolve("spawn-pe.yml"),
+                Spawn.class,
+                spawn,
+                YAML_CONFIGURATION_PROPERTIES.header(Spawn.PE_CONFIG_HEADER).build()
+        );
+    }
+
+    /**
      * Load the spawn location from the config file.
      */
     default void loadServerSpawn() {
@@ -175,6 +210,20 @@ public interface ConfigProvider {
                     getConfigDirectory().resolve("spawn.yml"),
                     Spawn.class,
                     YAML_CONFIGURATION_PROPERTIES.header(Spawn.CONFIG_HEADER).build()
+            ));
+        }
+    }
+
+    /**
+     * Load the Bedrock spawn location from the config file.
+     */
+    default void loadServerSpawnPe() {
+        final Path spawn = getConfigDirectory().resolve("spawn-pe.yml");
+        if (Files.exists(spawn)) {
+            setServerSpawnPe(YamlConfigurations.update(
+                    spawn,
+                    Spawn.class,
+                    YAML_CONFIGURATION_PROPERTIES.header(Spawn.PE_CONFIG_HEADER).build()
             ));
         }
     }

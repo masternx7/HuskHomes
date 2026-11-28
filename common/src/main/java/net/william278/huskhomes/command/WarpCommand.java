@@ -23,7 +23,6 @@ import net.william278.huskhomes.HuskHomes;
 import net.william278.huskhomes.position.Warp;
 import net.william278.huskhomes.teleport.Teleportable;
 import net.william278.huskhomes.user.CommandUser;
-import net.william278.huskhomes.user.SavedUser;
 import net.william278.huskhomes.user.User;
 import net.william278.huskhomes.util.TransactionResolver;
 import org.jetbrains.annotations.NotNull;
@@ -60,12 +59,7 @@ public class WarpCommand extends SavedPositionCommand<Warp> {
         if (targetName.isEmpty()) {
             return executor instanceof User user && user.isBedrockPlayer();
         }
-        return plugin.getOnlineUser(targetName.get())
-                .map(user -> (User) user)
-                .or(() -> plugin.getUserList().stream()
-                        .filter(user -> user.getName().equalsIgnoreCase(targetName.get()))
-                        .findFirst())
-                .or(() -> plugin.getDatabase().getUser(targetName.get()).map(SavedUser::getUser))
+        return plugin.findUser(targetName.get())
                 .map(User::isBedrockPlayer)
                 .orElse(false);
     }

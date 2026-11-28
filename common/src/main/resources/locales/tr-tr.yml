@@ -208,6 +208,7 @@ locales:
   rtp_command_description: 'Vahşi doğaya rastgele ışınlar'
   spawn_command_description: 'Spawna ışınlar'
   setspawn_command_description: 'Işınlanma komudunu ayarlar'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: 'Herkesin size ışınlanmasını ister'
   tpall_command_description: 'Herkesi konumunuza ışınlar'
   huskhomes_command_description: 'Eklenti bilgilerini görüntüleyin ve yapılandırmaları yeniden yükler'

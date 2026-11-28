@@ -145,6 +145,8 @@ public class FabricHuskHomes implements DedicatedServerModInitializer, HuskHomes
     @Setter
     private Spawn serverSpawn;
     @Setter
+    private Spawn serverSpawnPe;
+    @Setter
     private UnsafeBlocks unsafeBlocks;
     @Setter
     @Nullable
@@ -247,6 +249,11 @@ public class FabricHuskHomes implements DedicatedServerModInitializer, HuskHomes
     @Override
     public Optional<Spawn> getServerSpawn() {
         return Optional.ofNullable(serverSpawn);
+    }
+
+    @Override
+    public Optional<Spawn> getServerSpawnPe() {
+        return Optional.ofNullable(serverSpawnPe);
     }
 
     @Override

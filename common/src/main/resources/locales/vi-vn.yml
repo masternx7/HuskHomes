@@ -208,6 +208,7 @@ locales:
   rtp_command_description: 'Dịch chuyển ngẫu nhiên cho bạn'
   spawn_command_description: 'Dịch chuyển đến Spawn'
   setspawn_command_description: 'Đặt vị trí Spawn'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: 'Yêu cầu mọi người dịch chuyển đến chỗ bạn'
   tpall_command_description: 'Dịch chuyển mọi người đến vị trí của bạn'
   huskhomes_command_description: 'Xem thông tin về Plugin & tải lại Configs'

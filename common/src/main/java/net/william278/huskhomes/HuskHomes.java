@@ -177,10 +177,30 @@ public interface HuskHomes extends Task.Supplier, EventDispatcher, SavePositionP
      * @return the {@link Position} of the spawn, or an empty {@link Optional} if it has not been set
      */
     default Optional<Position> getSpawn() {
+        return getSpawn(false);
+    }
+
+    /**
+     * The canonical spawn {@link Position} of this server for a specific player platform, if set.
+     *
+     * @param bedrock whether to resolve the Bedrock (Geyser/Floodgate) spawn variant
+     * @return the {@link Position} of the spawn, or an empty {@link Optional} if it has not been set
+     */
+    default Optional<Position> getSpawn(boolean bedrock) {
         final Settings.CrossServerSettings crossServer = getSettings().getCrossServer();
-        return crossServer.isEnabled() && crossServer.getGlobalSpawn().isEnabled()
-                ? getDatabase().getWarp(crossServer.getGlobalSpawn().getWarpName()).map(warp -> (Position) warp)
-                : getServerSpawn().map(spawn -> spawn.getPosition(getServerName()));
+        if (crossServer.isEnabled() && crossServer.getGlobalSpawn().isEnabled()) {
+            final String warpName = crossServer.getGlobalSpawn().getWarpName();
+            return (bedrock
+                    ? getDatabase().getWarpForPlatform(warpName, true).or(() -> getDatabase().getWarp(warpName))
+                    : getDatabase().getWarp(warpName))
+                    .map(warp -> (Position) warp);
+        }
+        if (bedrock) {
+            return getServerSpawnPe()
+                    .or(this::getServerSpawn)
+                    .map(spawn -> spawn.getPosition(getServerName()));
+        }
+        return getServerSpawn().map(spawn -> spawn.getPosition(getServerName()));
     }
 
     /**

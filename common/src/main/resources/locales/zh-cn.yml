@@ -208,6 +208,7 @@ locales:
   rtp_command_description: '随机传送'
   spawn_command_description: '传送回重生点'
   setspawn_command_description: '设置重生点位置'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: '请求所有人都传送过来'
   tpall_command_description: '将所有人传送过来'
   huskhomes_command_description: '查看插件信息并重新加载配置'

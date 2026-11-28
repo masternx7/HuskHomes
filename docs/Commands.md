@@ -238,6 +238,13 @@ This is a table of HuskHomes commands, how to use them, and their required permi
             <td><code>huskhomes.command.setspawn</code></td>
             <td align="center">❌</td>
         </tr>
+        <!-- /setspawnpe command -->
+        <tr>
+            <td colspan="2"><code>/setspawnpe</code></td>
+            <td>Set the Bedrock (Geyser/Floodgate) spawn position to your current location</td>
+            <td><code>huskhomes.command.setspawnpe</code></td>
+            <td align="center">❌</td>
+        </tr>
         <!-- /tp command -->
         <tr><th colspan="5">Teleport commands</th></tr>
         <tr>

@@ -208,6 +208,7 @@ locales:
   rtp_command_description: 'Teleportuj się losowo na dziką krainę'
   spawn_command_description: 'Teleportuj się na spawn'
   setspawn_command_description: 'Ustaw pozycję spawnu'
+  setspawnpe_command_description: 'Set the Bedrock (PE) spawn position'
   tpaall_command_description: 'Poproś, aby wszyscy się teleportowali do Ciebie'
   tpall_command_description: 'Teleportuj wszystkich na Twoją pozycję'
   huskhomes_command_description: 'Wyświetl informacje o wtyczce i przeładuj konfiguracje'
