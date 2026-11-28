@@ -52,6 +52,18 @@ public class User implements Comparable<User> {
         return getName();
     }
 
+    /**
+     * Returns whether this user is a Bedrock player connected via Floodgate/Geyser.
+     *
+     * <p>Floodgate generates UUIDs in the {@code 00000000-0000-0000-xxxx-xxxxxxxxxxxx} format,
+     * which is what this check is based on.
+     *
+     * @return {@code true} if this user is a Floodgate/Geyser (Bedrock) player
+     */
+    public boolean isBedrockPlayer() {
+        return getUuid().toString().startsWith("00000000-0000-0000-");
+    }
+
     @Override
     public boolean equals(@NotNull Object obj) {
         if (obj instanceof User user) {

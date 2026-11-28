@@ -1,0 +1,1 @@
+ALTER TABLE "%warp_data%" ADD COLUMN "bedrock" boolean NOT NULL DEFAULT FALSE;

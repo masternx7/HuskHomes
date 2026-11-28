@@ -32,9 +32,12 @@ public class Warp extends SavedPosition {
     private static final String USE_PERMISSION_FORMAT = "huskhomes.warp.%s";
     private static final String USE_PERMISSION_WILDCARD = "huskhomes.warp.*";
 
+    private final boolean bedrock;
+
     private Warp(double x, double y, double z, float yaw, float pitch, @NotNull World world, @NotNull String server,
-                 @NotNull PositionMeta positionMeta, @NotNull UUID uuid) {
+                 @NotNull PositionMeta positionMeta, @NotNull UUID uuid, boolean bedrock) {
         super(x, y, z, yaw, pitch, world, server, positionMeta, uuid);
+        this.bedrock = bedrock;
     }
 
     /**
@@ -43,19 +46,41 @@ public class Warp extends SavedPosition {
      * @param position The {@link Position} to save as a warp
      * @param meta     {@link PositionMeta} information about this position
      */
-    private Warp(@NotNull Position position, @NotNull PositionMeta meta) {
+    private Warp(@NotNull Position position, @NotNull PositionMeta meta, boolean bedrock) {
         super(position, meta);
+        this.bedrock = bedrock;
     }
 
     @NotNull
     public static Warp from(double x, double y, double z, float yaw, float pitch, @NotNull World world,
                             @NotNull String server, @NotNull PositionMeta positionMeta, @NotNull UUID uuid) {
-        return new Warp(x, y, z, yaw, pitch, world, server, positionMeta, uuid);
+        return from(x, y, z, yaw, pitch, world, server, positionMeta, uuid, false);
+    }
+
+    @NotNull
+    public static Warp from(double x, double y, double z, float yaw, float pitch, @NotNull World world,
+                            @NotNull String server, @NotNull PositionMeta positionMeta, @NotNull UUID uuid,
+                            boolean bedrock) {
+        return new Warp(x, y, z, yaw, pitch, world, server, positionMeta, uuid, bedrock);
     }
 
     @NotNull
     public static Warp from(@NotNull Position position, @NotNull PositionMeta meta) {
-        return new Warp(position, meta);
+        return from(position, meta, false);
+    }
+
+    @NotNull
+    public static Warp from(@NotNull Position position, @NotNull PositionMeta meta, boolean bedrock) {
+        return new Warp(position, meta, bedrock);
+    }
+
+    /**
+     * Whether this warp is a Bedrock (Geyser/Floodgate) player-specific warp.
+     *
+     * @return {@code true} if this warp should only be used by Bedrock players
+     */
+    public boolean isBedrock() {
+        return bedrock;
     }
 
     @NotNull
@@ -63,7 +88,7 @@ public class Warp extends SavedPosition {
         return new Warp(
                 getX(), getY(), getZ(), getYaw(), getPitch(),
                 getWorld(), getServer(), getMeta().copy(),
-                getUuid()
+                getUuid(), isBedrock()
         );
     }
 

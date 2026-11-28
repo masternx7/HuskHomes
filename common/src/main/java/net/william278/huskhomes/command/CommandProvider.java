@@ -95,9 +95,12 @@ public interface CommandProvider {
         commands.add(new PublicHomeListCommand(getPlugin()));
         commands.add(new WarpCommand(getPlugin()));
         commands.add(new SetWarpCommand(getPlugin()));
+        commands.add(new SetWarpCommand(getPlugin(), true));
         commands.add(new WarpListCommand(getPlugin()));
         commands.add(new DelWarpCommand(getPlugin()));
+        commands.add(new DelWarpCommand(getPlugin(), true));
         commands.add(new EditWarpCommand(getPlugin()));
+        commands.add(new EditWarpCommand(getPlugin(), true));
         commands.add(new TpCommand(getPlugin()));
         commands.add(new TpHereCommand(getPlugin()));
         commands.add(new TpRequestCommand(getPlugin(), TeleportRequest.Type.TPA));

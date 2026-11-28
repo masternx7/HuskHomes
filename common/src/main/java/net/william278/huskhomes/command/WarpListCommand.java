@@ -91,10 +91,6 @@ public class WarpListCommand extends ListCommand {
 
     @NotNull
     private List<Warp> getItems(@NotNull CommandUser executor) {
-        List<Warp> warps = plugin.getDatabase().getWarps();
-        if (plugin.getSettings().getGeneral().isPermissionRestrictWarps()) {
-            warps = warps.stream().filter(warp -> warp.hasPermission(executor)).toList();
-        }
-        return warps;
+        return plugin.getManager().warps().getVisibleWarps(executor);
     }
 }

@@ -398,7 +398,19 @@ public abstract class Database {
      * @apiNote Whether lookup is case-insensitive is determined by the {@code general.case_insensitive_names} setting
      */
     public final Optional<Warp> getWarp(@NotNull String warpName) {
-        return getWarp(warpName, plugin.getSettings().getGeneral().getNames().isCaseInsensitive());
+        return getWarp(warpName, plugin.getSettings().getGeneral().getNames().isCaseInsensitive(), false);
+    }
+
+    /**
+     * Get a {@link Warp} with the given name, for a specific player platform.
+     *
+     * @param warpName The name of the warp to get
+     * @param bedrock  Whether to get the Bedrock (Geyser/Floodgate) variant of the warp
+     * @return An optional with the {@link Warp} present if it exists
+     * @apiNote Whether lookup is case-insensitive is determined by the {@code general.case_insensitive_names} setting
+     */
+    public final Optional<Warp> getWarpForPlatform(@NotNull String warpName, boolean bedrock) {
+        return getWarp(warpName, plugin.getSettings().getGeneral().getNames().isCaseInsensitive(), bedrock);
     }
 
     /**
@@ -408,7 +420,19 @@ public abstract class Database {
      * @param caseInsensitive Whether the search should be case-insensitive
      * @return An optional with the {@link Warp} present if it exists
      */
-    public abstract Optional<Warp> getWarp(@NotNull String warpName, boolean caseInsensitive);
+    public final Optional<Warp> getWarp(@NotNull String warpName, boolean caseInsensitive) {
+        return getWarp(warpName, caseInsensitive, false);
+    }
+
+    /**
+     * Get a {@link Warp} with the given name, for a specific player platform.
+     *
+     * @param warpName        The name of the warp to get
+     * @param caseInsensitive Whether the search should be case-insensitive
+     * @param bedrock         Whether to get the Bedrock (Geyser/Floodgate) variant of the warp
+     * @return An optional with the {@link Warp} present if it exists
+     */
+    public abstract Optional<Warp> getWarp(@NotNull String warpName, boolean caseInsensitive, boolean bedrock);
 
     /**
      * Get a {@link Warp} by its {@link UUID unique ID}.
@@ -629,6 +653,10 @@ public abstract class Database {
         ),
         ADD_ACCEPTING_TELEPORTS_COLUMN(
                 1, "add_accepting_teleports",
+                Type.MYSQL, Type.MARIADB, Type.POSTGRESQL, Type.SQLITE, Type.H2
+        ),
+        ADD_WARP_BEDROCK_COLUMN(
+                2, "add_warp_bedrock_column",
                 Type.MYSQL, Type.MARIADB, Type.POSTGRESQL, Type.SQLITE, Type.H2
         );
 

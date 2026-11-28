@@ -28,11 +28,18 @@ import java.util.List;
 
 public class SetWarpCommand extends SetPositionCommand {
 
+    private final boolean bedrock;
+
     protected SetWarpCommand(@NotNull HuskHomes plugin) {
+        this(plugin, false);
+    }
+
+    protected SetWarpCommand(@NotNull HuskHomes plugin, boolean bedrock) {
         super(
-                List.of("setwarp"),
+                List.of(bedrock ? "setwarppe" : "setwarp"),
                 plugin
         );
+        this.bedrock = bedrock;
         setOperatorCommand(true);
     }
 
@@ -40,7 +47,11 @@ public class SetWarpCommand extends SetPositionCommand {
     protected void execute(@NotNull OnlineUser setter, @NotNull String name) {
         plugin.fireEvent(plugin.getWarpCreateEvent(name, setter.getPosition(), setter), (event) -> {
             try {
-                plugin.getManager().warps().createWarp(event.getName(), event.getPosition());
+                if (bedrock) {
+                    plugin.getManager().warps().createBedrockWarp(event.getName(), event.getPosition());
+                } else {
+                    plugin.getManager().warps().createWarp(event.getName(), event.getPosition());
+                }
             } catch (ValidationException e) {
                 e.dispatchWarpError(setter, plugin, event.getName());
                 return;

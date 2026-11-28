@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS `%warp_data%`
 (
     `uuid`              UUID NOT NULL PRIMARY KEY,
     `saved_position_id` INT  NOT NULL,
+    `bedrock`           BOOLEAN NOT NULL DEFAULT FALSE,
 
     FOREIGN KEY (`saved_position_id`) REFERENCES `%saved_position_data%` (`id`) ON DELETE CASCADE ON UPDATE NO ACTION
 );

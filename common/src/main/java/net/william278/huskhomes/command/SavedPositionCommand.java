@@ -69,9 +69,30 @@ public abstract class SavedPositionCommand<T extends SavedPosition> extends Comm
 
         // Resolve and execute
         final Optional<?> position = (positionType == PositionCommandType.WARP
-                ? resolveWarp(executor, name.get()) // Resolve warps
+                ? resolveWarp(executor, name.get(), isBedrockWarpTarget(executor, args)) // Resolve warps
                 : resolveHome(executor, name.get())); // Resolve homes & public homes
         position.ifPresent(p -> execute(executor, (T) p, removeFirstArg(args)));
+    }
+
+    /**
+     * Whether the warp being resolved should use the Bedrock (Geyser/Floodgate) variant.
+     *
+     * @param executor the user executing the command
+     * @param args     the command arguments
+     * @return {@code true} if the Bedrock warp variant should be resolved
+     */
+    protected boolean isBedrockWarpTarget(@NotNull CommandUser executor, @NotNull String[] args) {
+        return executor instanceof User user && user.isBedrockPlayer();
+    }
+
+    /**
+     * Whether warp suggestions should use the Bedrock (Geyser/Floodgate) warp variants.
+     *
+     * @param executor the user executing the command
+     * @return {@code true} if Bedrock warp variants should be suggested
+     */
+    protected boolean isBedrockWarpSuggestion(@NotNull CommandUser executor) {
+        return executor instanceof User user && user.isBedrockPlayer();
     }
 
     public abstract void execute(@NotNull CommandUser executor, @NotNull T position, @NotNull String[] arguments);
@@ -154,8 +175,8 @@ public abstract class SavedPositionCommand<T extends SavedPosition> extends Comm
                 });
     }
 
-    private Optional<Warp> resolveWarp(@NotNull CommandUser executor, @NotNull String warpName) {
-        final Optional<Warp> warp = resolveWarpByName(warpName);
+    private Optional<Warp> resolveWarp(@NotNull CommandUser executor, @NotNull String warpName, boolean bedrock) {
+        final Optional<Warp> warp = resolveWarpByName(warpName, bedrock);
         if (warp.isEmpty()) {
             plugin.getLocales().getLocale("error_warp_invalid", warpName)
                     .ifPresent(executor::sendMessage);
@@ -171,8 +192,9 @@ public abstract class SavedPositionCommand<T extends SavedPosition> extends Comm
         return warp;
     }
 
-    private Optional<Warp> resolveWarpByName(@NotNull String warpName) {
-        return plugin.getDatabase().getWarp(warpName)
+    private Optional<Warp> resolveWarpByName(@NotNull String warpName, boolean bedrock) {
+        return plugin.getDatabase().getWarpForPlatform(warpName, bedrock)
+                .or(() -> bedrock ? plugin.getDatabase().getWarp(warpName) : Optional.empty())
                 .or(() -> {
                     try {
                         return plugin.getDatabase().getWarp(UUID.fromString(warpName));
@@ -228,7 +250,8 @@ public abstract class SavedPositionCommand<T extends SavedPosition> extends Comm
     @NotNull
     private List<String> suggestWarp(@NotNull CommandUser executor, @NotNull String[] args) {
         return switch (args.length) {
-            case 0, 1 -> plugin.getManager().warps().getUsableWarps(executor);
+            case 0, 1 -> plugin.getManager().warps()
+                    .getUsableWarps(executor, isBedrockWarpSuggestion(executor));
             case 2 -> arguments.stream().filter(a -> executor.hasPermission(getPermission(a))).toList();
             default -> List.of();
         };

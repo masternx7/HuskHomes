@@ -36,14 +36,31 @@ import java.util.regex.Pattern;
 
 public class EditWarpCommand extends SavedPositionCommand<Warp> {
 
+    private final boolean bedrock;
+
     public EditWarpCommand(@NotNull HuskHomes plugin) {
+        this(plugin, false);
+    }
+
+    public EditWarpCommand(@NotNull HuskHomes plugin, boolean bedrock) {
         super(
-                List.of("editwarp"),
+                List.of(bedrock ? "editwarppe" : "editwarp"),
                 PositionCommandType.WARP,
                 List.of("rename", "description", "relocate"),
                 plugin
         );
+        this.bedrock = bedrock;
         setOperatorCommand(true);
+    }
+
+    @Override
+    protected boolean isBedrockWarpTarget(@NotNull CommandUser executor, @NotNull String[] args) {
+        return bedrock;
+    }
+
+    @Override
+    protected boolean isBedrockWarpSuggestion(@NotNull CommandUser executor) {
+        return bedrock;
     }
 
     @Override
@@ -70,7 +87,7 @@ public class EditWarpCommand extends SavedPositionCommand<Warp> {
         final Optional<String> optionalName = parseStringArg(args, 1);
         if (optionalName.isEmpty()) {
             plugin.getLocales().getLocale("error_invalid_syntax",
-                            "/editwarp " + warp.getName() + " rename <name>")
+                            "/" + getName() + " " + warp.getName() + " rename <name>")
                     .ifPresent(executor::sendMessage);
             return;
         }
@@ -93,7 +110,7 @@ public class EditWarpCommand extends SavedPositionCommand<Warp> {
         final Optional<String> optionalDescription = parseGreedyArguments(args);
         if (optionalDescription.isEmpty()) {
             plugin.getLocales().getLocale("error_invalid_syntax",
-                            "/editwarp " + warp.getName() + " description <text>")
+                            "/" + getName() + " " + warp.getName() + " description <text>")
                     .ifPresent(executor::sendMessage);
             return;
         }
@@ -177,12 +194,15 @@ public class EditWarpCommand extends SavedPositionCommand<Warp> {
                         String.format("%.2f", warp.getPitch()))
                 .ifPresent(messages::add);
 
-        plugin.getLocales().getLocale("edit_warp_menu_use_buttons", warp.getSafeIdentifier())
-                .ifPresent(messages::add);
-        plugin.getLocales().getLocale("edit_warp_menu_manage_buttons", warp.getSafeIdentifier())
-                .ifPresent(messages::add);
-        plugin.getLocales().getLocale("edit_warp_menu_meta_edit_buttons", warp.getSafeIdentifier())
-                .ifPresent(messages::add);
+        // Buttons are only shown for Java warps, as they link to the Java warp commands
+        if (!warp.isBedrock()) {
+            plugin.getLocales().getLocale("edit_warp_menu_use_buttons", warp.getSafeIdentifier())
+                    .ifPresent(messages::add);
+            plugin.getLocales().getLocale("edit_warp_menu_manage_buttons", warp.getSafeIdentifier())
+                    .ifPresent(messages::add);
+            plugin.getLocales().getLocale("edit_warp_menu_meta_edit_buttons", warp.getSafeIdentifier())
+                    .ifPresent(messages::add);
+        }
         return messages;
     }
 

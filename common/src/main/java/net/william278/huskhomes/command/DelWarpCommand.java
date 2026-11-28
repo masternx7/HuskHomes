@@ -29,14 +29,31 @@ import java.util.List;
 
 public class DelWarpCommand extends SavedPositionCommand<Warp> {
 
+    private final boolean bedrock;
+
     public DelWarpCommand(@NotNull HuskHomes plugin) {
+        this(plugin, false);
+    }
+
+    public DelWarpCommand(@NotNull HuskHomes plugin, boolean bedrock) {
         super(
-                List.of("delwarp"),
+                List.of(bedrock ? "delwarppe" : "delwarp"),
                 PositionCommandType.WARP,
                 List.of(),
                 plugin
         );
+        this.bedrock = bedrock;
         setOperatorCommand(true);
+    }
+
+    @Override
+    protected boolean isBedrockWarpTarget(@NotNull CommandUser executor, @NotNull String[] args) {
+        return bedrock;
+    }
+
+    @Override
+    protected boolean isBedrockWarpSuggestion(@NotNull CommandUser executor) {
+        return bedrock;
     }
 
     @Override
@@ -69,6 +86,9 @@ public class DelWarpCommand extends SavedPositionCommand<Warp> {
     }
 
     private boolean handleDeleteAll(@NotNull CommandUser executor, @NotNull String[] args) {
+        if (bedrock) {
+            return false;
+        }
         if (args.length >= 1 && args[0].equalsIgnoreCase("all")) {
             if (!parseStringArg(args, 1)
                     .map(confirm -> confirm.equalsIgnoreCase("confirm"))

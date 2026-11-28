@@ -524,7 +524,8 @@ public class SqLiteDatabase extends Database {
     public List<Warp> getWarps() {
         final List<Warp> warps = new ArrayList<>();
         try (PreparedStatement statement = getConnection().prepareStatement(format("""
-                SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `name`, `description`, `tags`, `timestamp`,
+                SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `%warp_data%`.`bedrock` AS `bedrock`,
+                    `name`, `description`, `tags`, `timestamp`,
                     `x`, `y`, `z`, `yaw`, `pitch`, `world_name`, `world_uuid`, `server_name`
                 FROM `%warp_data%`
                 INNER JOIN `%saved_position_data%`
@@ -546,7 +547,8 @@ public class SqLiteDatabase extends Database {
                                 resultSet.getString("description"),
                                 resultSet.getTimestamp("timestamp").toInstant(),
                                 resultSet.getString("tags")),
-                        UUID.fromString(resultSet.getString("warp_uuid"))));
+                        UUID.fromString(resultSet.getString("warp_uuid")),
+                        resultSet.getBoolean("bedrock")));
             }
         } catch (SQLException e) {
             plugin.log(Level.SEVERE, "Failed to query the database for warp data.");
@@ -728,19 +730,22 @@ public class SqLiteDatabase extends Database {
     }
 
     @Override
-    public Optional<Warp> getWarp(@NotNull String warpName, boolean caseInsensitive) {
+    public Optional<Warp> getWarp(@NotNull String warpName, boolean caseInsensitive, boolean bedrock) {
         try (PreparedStatement statement = getConnection().prepareStatement(format("""
-                SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `name`, `description`, `tags`, `timestamp`,
+                SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `%warp_data%`.`bedrock` AS `bedrock`,
+                    `name`, `description`, `tags`, `timestamp`,
                     `x`, `y`, `z`, `yaw`, `pitch`, `world_name`, `world_uuid`, `server_name`
                 FROM `%warp_data%`
                 INNER JOIN `%saved_position_data%`
                     ON `%warp_data%`.`saved_position_id`=`%saved_position_data%`.`id`
                 INNER JOIN `%position_data%`
                     ON `%saved_position_data%`.`position_id`=`%position_data%`.`id`
-                AND ((? AND UPPER(`name`) LIKE UPPER(?)) OR (`name`=?))"""))) {
+                AND ((? AND UPPER(`name`) LIKE UPPER(?)) OR (`name`=?))
+                AND `%warp_data%`.`bedrock`=?"""))) {
             statement.setBoolean(1, caseInsensitive);
             statement.setString(2, warpName);
             statement.setString(3, warpName);
+            statement.setBoolean(4, bedrock);
 
             final ResultSet resultSet = statement.executeQuery();
             if (resultSet.next()) {
@@ -756,7 +761,8 @@ public class SqLiteDatabase extends Database {
                                 resultSet.getString("description"),
                                 resultSet.getTimestamp("timestamp").toInstant(),
                                 resultSet.getString("tags")),
-                        UUID.fromString(resultSet.getString("warp_uuid"))));
+                        UUID.fromString(resultSet.getString("warp_uuid")),
+                        resultSet.getBoolean("bedrock")));
             }
         } catch (SQLException e) {
             plugin.log(Level.SEVERE, "Failed to query a server warp", e);
@@ -767,7 +773,8 @@ public class SqLiteDatabase extends Database {
     @Override
     public Optional<Warp> getWarp(@NotNull UUID uuid) {
         try (PreparedStatement statement = getConnection().prepareStatement(format("""
-                SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `name`, `description`, `tags`, `timestamp`,
+                SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `%warp_data%`.`bedrock` AS `bedrock`,
+                    `name`, `description`, `tags`, `timestamp`,
                     `x`, `y`, `z`, `yaw`, `pitch`, `world_name`, `world_uuid`, `server_name`
                 FROM `%warp_data%`
                 INNER JOIN `%saved_position_data%`
@@ -791,7 +798,8 @@ public class SqLiteDatabase extends Database {
                                 resultSet.getString("description"),
                                 resultSet.getTimestamp("timestamp").toInstant(),
                                 resultSet.getString("tags")),
-                        UUID.fromString(resultSet.getString("warp_uuid"))));
+                        UUID.fromString(resultSet.getString("warp_uuid")),
+                        resultSet.getBoolean("bedrock")));
             }
         } catch (SQLException e) {
             plugin.log(Level.SEVERE, "Failed to query a server warp", e);
@@ -1124,10 +1132,11 @@ public class SqLiteDatabase extends Database {
                     }
                 }, () -> {
                     try (PreparedStatement statement = getConnection().prepareStatement(format("""
-                            INSERT INTO `%warp_data%` (`uuid`, `saved_position_id`)
-                            VALUES (?,?);"""))) {
+                            INSERT INTO `%warp_data%` (`uuid`, `saved_position_id`, `bedrock`)
+                            VALUES (?,?,?);"""))) {
                         statement.setString(1, warp.getUuid().toString());
                         statement.setInt(2, setSavedPosition(warp, connection));
+                        statement.setBoolean(3, warp.isBedrock());
 
                         statement.executeUpdate();
                     } catch (SQLException e) {

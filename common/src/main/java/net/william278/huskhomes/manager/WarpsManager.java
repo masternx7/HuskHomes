@@ -27,10 +27,13 @@ import net.william278.huskhomes.position.Position;
 import net.william278.huskhomes.position.PositionMeta;
 import net.william278.huskhomes.position.Warp;
 import net.william278.huskhomes.user.CommandUser;
+import net.william278.huskhomes.user.User;
 import net.william278.huskhomes.util.ValidationException;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,7 +51,9 @@ public class WarpsManager {
     public void cacheWarp(@NotNull Warp warp, boolean propagate) {
         warps.remove(warp);
         warps.add(warp);
-        plugin.addMappedWarp(warp);
+        if (!warp.isBedrock()) {
+            plugin.addMappedWarp(warp);
+        }
 
         plugin.getCommands().stream()
                 .filter(command -> command instanceof ListCommand)
@@ -62,7 +67,9 @@ public class WarpsManager {
     public void unCacheWarp(@NotNull UUID warpId, boolean propagate) {
         warps.removeIf(warp -> {
             if (warp.getUuid().equals(warpId)) {
-                plugin.removeMappedWarp(warp);
+                if (!warp.isBedrock()) {
+                    plugin.removeMappedWarp(warp);
+                }
                 return true;
             }
             return false;
@@ -98,21 +105,55 @@ public class WarpsManager {
         return warps.stream().map(Warp::getName).toList();
     }
 
+    /**
+     * Get warps visible to the given user, taking their platform into account.
+     *
+     * <p>Bedrock (Geyser/Floodgate) players may see both Bedrock and Java warps, with the
+     * Bedrock variant taking precedence when both share a name. Java players only see Java warps.
+     *
+     * @param user the user to get visible warps for
+     * @return the visible warps, deduplicated by name
+     */
+    @NotNull
+    public List<Warp> getVisibleWarps(@NotNull CommandUser user) {
+        return getVisibleWarps(user, user instanceof User player && player.isBedrockPlayer());
+    }
+
+    /**
+     * Get warps visible for a specific player platform, taking permissions into account.
+     *
+     * @param user    the user to get visible warps for
+     * @param bedrock whether to include Bedrock-only warps (and prefer them by name)
+     * @return the visible warps, deduplicated by name
+     */
+    @NotNull
+    public List<Warp> getVisibleWarps(@NotNull CommandUser user, boolean bedrock) {
+        final boolean caseInsensitive = plugin.getSettings().getGeneral().getNames().isCaseInsensitive();
+        final Map<String, Warp> byName = new LinkedHashMap<>();
+        warps.stream()
+                .filter(warp -> !warp.isBedrock() || bedrock)
+                .filter(warp -> !plugin.getSettings().getGeneral().isPermissionRestrictWarps()
+                        || warp.hasPermission(user))
+                .forEach(warp -> byName.merge(caseInsensitive
+                                ? warp.getName().toLowerCase(Locale.ENGLISH) : warp.getName(), warp,
+                        (existing, replacement) -> replacement.isBedrock() ? replacement : existing));
+        return List.copyOf(byName.values());
+    }
+
     @NotNull
     public List<String> getUsableWarps(@NotNull CommandUser user) {
-        if (!plugin.getSettings().getGeneral().isPermissionRestrictWarps()) {
-            return getWarps();
-        }
-        return warps.stream()
-                .filter(warp -> warp.hasPermission(user))
-                .map(Warp::getName)
-                .toList();
+        return getUsableWarps(user, user instanceof User player && player.isBedrockPlayer());
+    }
+
+    @NotNull
+    public List<String> getUsableWarps(@NotNull CommandUser user, boolean bedrock) {
+        return getVisibleWarps(user, bedrock).stream().map(Warp::getName).toList();
     }
 
     @NotNull
     public Warp createWarp(@NotNull String name, @NotNull Position position,
-                           boolean overwrite) throws ValidationException {
-        final Optional<Warp> existingWarp = plugin.getDatabase().getWarp(name);
+                           boolean bedrock, boolean overwrite) throws ValidationException {
+        final Optional<Warp> existingWarp = plugin.getDatabase().getWarpForPlatform(name, bedrock);
         if (existingWarp.isPresent() && !overwrite) {
             throw new ValidationException(ValidationException.Type.NAME_TAKEN);
         }
@@ -126,19 +167,36 @@ public class WarpsManager {
                     existing.update(position);
                     return existing;
                 })
-                .orElse(Warp.from(position, PositionMeta.create(name, "")));
+                .orElse(Warp.from(position, PositionMeta.create(name, ""), bedrock));
         plugin.getDatabase().saveWarp(warp);
         this.cacheWarp(warp, true);
         return warp;
     }
 
     @NotNull
+    public Warp createWarp(@NotNull String name, @NotNull Position position,
+                           boolean overwrite) throws ValidationException {
+        return this.createWarp(name, position, false, overwrite);
+    }
+
+    @NotNull
     public Warp createWarp(@NotNull String name, @NotNull Position position) throws ValidationException {
-        return this.createWarp(name, position, plugin.getSettings().getGeneral().getNames().isOverwriteExisting());
+        return this.createWarp(name, position, false,
+                plugin.getSettings().getGeneral().getNames().isOverwriteExisting());
+    }
+
+    @NotNull
+    public Warp createBedrockWarp(@NotNull String name, @NotNull Position position) throws ValidationException {
+        return this.createWarp(name, position, true,
+                plugin.getSettings().getGeneral().getNames().isOverwriteExisting());
     }
 
     public void deleteWarp(@NotNull String name) throws ValidationException {
-        final Optional<Warp> warp = plugin.getDatabase().getWarp(name);
+        this.deleteWarp(name, false);
+    }
+
+    public void deleteWarp(@NotNull String name, boolean bedrock) throws ValidationException {
+        final Optional<Warp> warp = plugin.getDatabase().getWarpForPlatform(name, bedrock);
         if (warp.isEmpty()) {
             throw new ValidationException(ValidationException.Type.NOT_FOUND);
         }
@@ -202,7 +260,7 @@ public class WarpsManager {
     }
 
     public void setWarpName(@NotNull Warp warp, @NotNull String newName) throws ValidationException {
-        if (plugin.getDatabase().getWarp(newName).isPresent()) {
+        if (plugin.getDatabase().getWarpForPlatform(newName, warp.isBedrock()).isPresent()) {
             throw new ValidationException(ValidationException.Type.NAME_TAKEN);
         }
         plugin.validateName(newName);

@@ -161,12 +161,28 @@ This is a table of HuskHomes commands, how to use them, and their required permi
             <td><code>huskhomes.command.setwarp</code></td>
             <td align="center">❌</td>
         </tr>
+        <!-- /setwarppe command -->
+        <tr>
+            <td><code>/setwarppe</code></td>
+            <td><code>/setwarppe &lt;name&gt;</code></td>
+            <td>Set a new Bedrock (Geyser/Floodgate) warp with a name</td>
+            <td><code>huskhomes.command.setwarppe</code></td>
+            <td align="center">❌</td>
+        </tr>
         <!-- /delwarp command -->
         <tr>
             <td><code>/delwarp</code></td>
             <td><code>/delwarp &lt;name&gt;</code></td>
             <td>Delete a warp</td>
             <td><code>huskhomes.command.delwarp</code></td>
+            <td align="center">❌</td>
+        </tr>
+        <!-- /delwarppe command -->
+        <tr>
+            <td><code>/delwarppe</code></td>
+            <td><code>/delwarppe &lt;name&gt;</code></td>
+            <td>Delete a Bedrock (Geyser/Floodgate) warp</td>
+            <td><code>huskhomes.command.delwarppe</code></td>
             <td align="center">❌</td>
         </tr>
         <!-- /editwarp command -->
@@ -191,6 +207,14 @@ This is a table of HuskHomes commands, how to use them, and their required permi
             <td><code>/editwarp &lt;name&gt; relocate</code></td>
             <td>Move a warp to your current position</td>
             <td><code>huskhomes.command.editwarp.relocate</code></td>
+        </tr>
+        <!-- /editwarppe command -->
+        <tr>
+            <td><code>/editwarppe</code></td>
+            <td><code>/editwarppe &lt;name&gt; [rename|description|relocate]</code></td>
+            <td>Edit a Bedrock (Geyser/Floodgate) warp (same operations as <code>/editwarp</code>)</td>
+            <td><code>huskhomes.command.editwarppe</code></td>
+            <td align="center">❌</td>
         </tr>
         <!-- /spawn command -->
         <tr><th colspan="5">Spawn commands</th></tr>
