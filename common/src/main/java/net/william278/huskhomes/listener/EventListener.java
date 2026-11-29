@@ -58,6 +58,9 @@ public abstract class EventListener {
      */
     protected final void handlePlayerJoin(@NotNull OnlineUser onlineUser) {
         plugin.runAsync(() -> {
+            // Check whether this is the user's first join before creating their data
+            final boolean firstJoin = plugin.getDatabase().getUser(onlineUser.getUuid()).isEmpty();
+
             // Ensure the user is in the database
             plugin.getDatabase().ensureUser(onlineUser);
             plugin.getCurrentlyOnWarmup().remove(onlineUser.getUuid());
@@ -102,7 +105,27 @@ public abstract class EventListener {
                             .orElse("")).ifPresent(locale -> onlineUser.sendMessage(plugin.getLocales().format(locale)));
                 }
             });
+
+            // Send first-time joiners to the first-join spawn
+            if (firstJoin) {
+                this.handleFirstJoinSpawn(onlineUser);
+            }
         });
+    }
+
+    /**
+     * Teleport a first-time joiner to the configured first-join spawn on this server.
+     *
+     * @param onlineUser the joining {@link OnlineUser}
+     */
+    private void handleFirstJoinSpawn(@NotNull OnlineUser onlineUser) {
+        plugin.getFirstSpawnPosition(onlineUser.isBedrockPlayer()).ifPresent(spawn ->
+                plugin.runSyncDelayed(() -> Teleport.builder(plugin)
+                        .teleporter(onlineUser)
+                        .target(spawn)
+                        .updateLastPosition(false)
+                        .buildAndComplete(false), onlineUser, 40L)
+        );
     }
 
     /**

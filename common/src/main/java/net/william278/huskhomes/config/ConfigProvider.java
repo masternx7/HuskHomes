@@ -48,6 +48,8 @@ public interface ConfigProvider {
         loadServer();
         loadServerSpawn();
         loadServerSpawnPe();
+        loadFirstSpawn();
+        loadFirstSpawnPe();
         loadUnsafeBlocks();
     }
 
@@ -161,6 +163,34 @@ public interface ConfigProvider {
     void setServerSpawnPe(@NotNull Spawn spawn);
 
     /**
+     * Get the first-join spawn position, if set.
+     *
+     * @return the first-join spawn, or an empty optional if it has not been set
+     */
+    Optional<Spawn> getFirstSpawn();
+
+    /**
+     * Set the first-join spawn position.
+     *
+     * @param spawn the first-join spawn
+     */
+    void setFirstSpawn(@NotNull Spawn spawn);
+
+    /**
+     * Get the first-join spawn position for Bedrock (Geyser/Floodgate) players, if set.
+     *
+     * @return the Bedrock first-join spawn, or an empty optional if it has not been set
+     */
+    Optional<Spawn> getFirstSpawnPe();
+
+    /**
+     * Set the first-join spawn position for Bedrock (Geyser/Floodgate) players.
+     *
+     * @param spawn the Bedrock first-join spawn
+     */
+    void setFirstSpawnPe(@NotNull Spawn spawn);
+
+    /**
      * Update the {@link Spawn} position to a location on the server.
      *
      * @param location the new {@link Spawn} location
@@ -224,6 +254,74 @@ public interface ConfigProvider {
                     spawn,
                     Spawn.class,
                     YAML_CONFIGURATION_PROPERTIES.header(Spawn.PE_CONFIG_HEADER).build()
+            ));
+        }
+    }
+
+    /**
+     * Update the first-join {@link Spawn} position to a location on the server.
+     *
+     * @param location the new first-join {@link Spawn} location
+     */
+    default void setFirstSpawn(@NotNull Location location) {
+        final Spawn spawn = new Spawn(location);
+        setFirstSpawn(spawn);
+        saveFirstSpawn(spawn);
+    }
+
+    default void saveFirstSpawn(@NotNull Spawn spawn) {
+        YamlConfigurations.save(
+                getConfigDirectory().resolve("first-spawn.yml"),
+                Spawn.class,
+                spawn,
+                YAML_CONFIGURATION_PROPERTIES.header(Spawn.FIRST_CONFIG_HEADER).build()
+        );
+    }
+
+    /**
+     * Update the Bedrock first-join {@link Spawn} position to a location on the server.
+     *
+     * @param location the new Bedrock first-join {@link Spawn} location
+     */
+    default void setFirstSpawnPe(@NotNull Location location) {
+        final Spawn spawn = new Spawn(location);
+        setFirstSpawnPe(spawn);
+        saveFirstSpawnPe(spawn);
+    }
+
+    default void saveFirstSpawnPe(@NotNull Spawn spawn) {
+        YamlConfigurations.save(
+                getConfigDirectory().resolve("first-spawn-pe.yml"),
+                Spawn.class,
+                spawn,
+                YAML_CONFIGURATION_PROPERTIES.header(Spawn.FIRST_PE_CONFIG_HEADER).build()
+        );
+    }
+
+    /**
+     * Load the first-join spawn location from the config file.
+     */
+    default void loadFirstSpawn() {
+        final Path spawn = getConfigDirectory().resolve("first-spawn.yml");
+        if (Files.exists(spawn)) {
+            setFirstSpawn(YamlConfigurations.update(
+                    spawn,
+                    Spawn.class,
+                    YAML_CONFIGURATION_PROPERTIES.header(Spawn.FIRST_CONFIG_HEADER).build()
+            ));
+        }
+    }
+
+    /**
+     * Load the Bedrock first-join spawn location from the config file.
+     */
+    default void loadFirstSpawnPe() {
+        final Path spawn = getConfigDirectory().resolve("first-spawn-pe.yml");
+        if (Files.exists(spawn)) {
+            setFirstSpawnPe(YamlConfigurations.update(
+                    spawn,
+                    Spawn.class,
+                    YAML_CONFIGURATION_PROPERTIES.header(Spawn.FIRST_PE_CONFIG_HEADER).build()
             ));
         }
     }

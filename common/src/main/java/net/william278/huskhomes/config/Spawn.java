@@ -52,6 +52,18 @@ public class Spawn {
             ┃  Edit using /setspawnpe      ┃
             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛""";
 
+    static final String FIRST_CONFIG_HEADER = """
+            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+            ┃ Server /firstspawn location  ┃
+            ┃ Edit using /setfirstspawn    ┃
+            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛""";
+
+    static final String FIRST_PE_CONFIG_HEADER = """
+            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+            ┃ Server /firstspawn (Bedrock) ┃
+            ┃ Edit using /setfirstspawnpe  ┃
+            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛""";
+
     private double x;
     private double y;
     private double z;

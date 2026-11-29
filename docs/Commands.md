@@ -245,6 +245,20 @@ This is a table of HuskHomes commands, how to use them, and their required permi
             <td><code>huskhomes.command.setspawnpe</code></td>
             <td align="center">❌</td>
         </tr>
+        <!-- /setfirstspawn command -->
+        <tr>
+            <td colspan="2"><code>/setfirstspawn</code></td>
+            <td>Set the first-join spawn position to your current location</td>
+            <td><code>huskhomes.command.setfirstspawn</code></td>
+            <td align="center">❌</td>
+        </tr>
+        <!-- /setfirstspawnpe command -->
+        <tr>
+            <td colspan="2"><code>/setfirstspawnpe</code></td>
+            <td>Set the Bedrock (Geyser/Floodgate) first-join spawn position to your current location</td>
+            <td><code>huskhomes.command.setfirstspawnpe</code></td>
+            <td align="center">❌</td>
+        </tr>
         <!-- /tp command -->
         <tr><th colspan="5">Teleport commands</th></tr>
         <tr>

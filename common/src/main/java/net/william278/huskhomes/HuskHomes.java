@@ -204,6 +204,17 @@ public interface HuskHomes extends Task.Supplier, EventDispatcher, SavePositionP
     }
 
     /**
+     * The first-join spawn {@link Position} of this server for a specific player platform, if set.
+     *
+     * @param bedrock whether to resolve the Bedrock (Geyser/Floodgate) first-join spawn variant
+     * @return the first-join spawn, or an empty {@link Optional} if it has not been set
+     */
+    default Optional<Position> getFirstSpawnPosition(boolean bedrock) {
+        return (bedrock ? getFirstSpawnPe().or(this::getFirstSpawn) : getFirstSpawn())
+                .map(spawn -> spawn.getPosition(getServerName()));
+    }
+
+    /**
      * Update the spawn position of a world on the server.
      *
      * @param position The new spawn world and coordinates.
