@@ -1,0 +1,47 @@
+player-target:
+  title: "{hh_target_title}"
+  columns: 2
+  body:
+    - text: "<gray>Choose an online player on this server."
+      width: 240
+      if: "{hh_target_count} > 0"
+    - text: "<gray>No other visible players are online."
+      width: 240
+      if: "{hh_target_count} == 0"
+    - text: "<gray>Page {page} of {pages}"
+      width: 240
+      if: "{pages} > 1"
+  buttons:
+    - for-each: hh_target_online
+      per-page: 8
+      label: "{row.name}"
+      tooltip: "Fill /{hh_target_command} {row.name} in chat"
+      width: 112
+      actions:
+        - "[suggest] /{hh_target_command} {row.name}{hh_target_suffix}"
+    - label: "Previous"
+      if: "{has_prev}"
+      width: 112
+      actions: ["[page] prev"]
+    - label: "Next"
+      if: "{has_next}"
+      width: 112
+      actions: ["[page] next"]
+  exit:
+    label: "Close"
+
+player-target-ready:
+  title: "{hh_target_title}"
+  columns: 2
+  body:
+    - text: "<gray>Selected player <white>{hh_target_selected}"
+      width: 240
+  buttons:
+    - label: "Use Command"
+      width: 112
+      actions: ["[suggest] {hh_target_suggestion}"]
+    - label: "Back"
+      width: 112
+      actions: ["[back]"]
+  exit:
+    label: "Close"

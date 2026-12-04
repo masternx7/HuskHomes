@@ -9,6 +9,10 @@ api-version: '1.20'
 folia-supported: true
 dependencies:
   server:
+    DialogEngine:
+      load: BEFORE
+      required: false
+      join-classpath: true
     LuckPerms:
       load: BEFORE
       required: false

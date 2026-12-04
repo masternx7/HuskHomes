@@ -41,6 +41,7 @@ import net.william278.huskhomes.event.BukkitEventDispatcher;
 import net.william278.huskhomes.hook.BukkitHookProvider;
 import net.william278.huskhomes.hook.Hook;
 import net.william278.huskhomes.listener.BukkitEventListener;
+import net.william278.huskhomes.listener.PlayerTargetDialog;
 import net.william278.huskhomes.listener.EventListener;
 import net.william278.huskhomes.manager.Manager;
 import net.william278.huskhomes.network.Broker;
@@ -145,6 +146,13 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
         this.toilet = BukkitToilet.create(getDumpOptions());
         this.enable();
         this.loadCommands();
+        if (isEnabled() && getServer().getPluginManager().isPluginEnabled("DialogEngine")) {
+            try {
+                new PlayerTargetDialog(this);
+            } catch (LinkageError | RuntimeException exception) {
+                log(Level.WARNING, "Could not enable player target dialogs", exception);
+            }
+        }
     }
 
     /**

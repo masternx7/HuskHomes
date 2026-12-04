@@ -9,6 +9,7 @@ softdepend:
   - LuckPerms
   - Vault
   - PlaceholderAPI
+  - DialogEngine
   - dynmap
   - BlueMap
   - Pl3xMap
