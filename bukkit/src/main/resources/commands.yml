@@ -1,0 +1,24 @@
+# A player picker opens only when the entire command matches a key below.
+# Use the command before the player name. Multi-word commands are supported.
+# Modes: execute, message, money, points, suggest. Custom commands default to suggest.
+# append-space defaults to true so players can type the remaining arguments.
+# Set enabled to false on an entry or use commands: {} to disable all entries.
+# Run /huskhomes reload after editing this file.
+commands:
+  "/tpa":
+    title: "Teleport Request"
+    mode: execute
+    append-space: false
+  "/trade":
+    title: "Trade"
+    mode: execute
+    append-space: false
+  "/msg":
+    title: "Private Message"
+    mode: message
+  "/pay":
+    title: "Send Money"
+    mode: money
+  "/points pay":
+    title: "Send Points"
+    mode: points

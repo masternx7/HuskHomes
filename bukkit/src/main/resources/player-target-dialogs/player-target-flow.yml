@@ -1,0 +1,119 @@
+player_target_v2:
+  title: "{hh_target_title}"
+  columns: 2
+  body:
+    - text: "<gray>Choose an online player. {hh_target_count} available."
+      width: 250
+    - text: "<gray>Page {hh_target_page}"
+      width: 250
+    - text: "<red>{hh_target_error}"
+      width: 250
+      if: '{hh_target_error} != ""'
+  buttons:
+    - label: "Search"
+      width: 112
+      actions: ["[huskhomes:player-target] search"]
+    - label: "Clear search"
+      width: 112
+      actions: ["[huskhomes:player-target] clear-search"]
+    - for-each: hh_target_online
+      label: "{row.name}"
+      width: 112
+      actions: ["[huskhomes:player-target] choose"]
+    - label: "Previous"
+      if: "{hh_target_previous}"
+      width: 112
+      actions: ["[huskhomes:player-target] previous"]
+    - label: "Next"
+      if: "{hh_target_next}"
+      width: 112
+      actions: ["[huskhomes:player-target] next"]
+  exit:
+    label: "Close"
+
+player_target_search:
+  title: "Find a player"
+  columns: 2
+  body:
+    - text: "<red>{hh_target_error}"
+      width: 250
+      if: '{hh_target_error} != ""'
+  inputs:
+    - key: hh_target_search_input
+      type: text
+      label: "Player name"
+      initial: "{hh_target_query}"
+      max-length: 32
+      width: 240
+  buttons:
+    - label: "Search"
+      width: 112
+      actions: ["[huskhomes:player-target] apply-search"]
+    - label: "Back"
+      width: 112
+      actions: ["[back]"]
+  exit:
+    label: "Back"
+    actions: ["[back]"]
+
+player_target_input:
+  title: "{hh_target_title}"
+  columns: 2
+  body:
+    - text: "<gray>Recipient <white>{hh_target_selected}"
+      width: 250
+    - text: "<gray>Balance <white>{vault_eco_balance_formatted}"
+      width: 250
+      if: '{hh_target_command} == pay'
+    - text: "<gray>{hh_target_input_hint}"
+      width: 250
+    - text: "<red>{hh_target_error}"
+      width: 250
+      if: '{hh_target_error} != ""'
+  inputs:
+    - key: hh_target_input
+      type: text
+      label: "{hh_target_input_label}"
+      initial: "{hh_target_argument}"
+      max-length: 256
+      width: 240
+  buttons:
+    - label: "Send"
+      width: 112
+      actions: ["[huskhomes:player-target] submit"]
+    - label: "Back"
+      width: 112
+      actions: ["[back]"]
+  exit:
+    label: "Back"
+    actions: ["[back]"]
+
+player_target_suggest:
+  title: "{hh_target_title}"
+  columns: 2
+  body:
+    - text: "<gray>Selected player <white>{hh_target_selected}"
+      width: 240
+  buttons:
+    - label: "Use Command"
+      width: 112
+      actions: ["[suggest] {hh_target_suggestion}"]
+    - label: "Back"
+      width: 112
+      actions: ["[back]"]
+
+player_target_trade:
+  title: "<#FFB347>คำขอแลกเปลี่ยนสิ่งของ"
+  columns: 2
+  body:
+    - text: "<white>ผู้เล่น <#FDE376>{hh_trade_sender}</#FDE376> ต้องการขอแลกเปลี่ยนสิ่งของกับคุณ"
+      width: 320
+  buttons:
+    - label: "<#A5FFB3>Accept"
+      width: 130
+      actions: ["[huskhomes:trade-request] accept"]
+    - label: "<#FF4545>Deny"
+      width: 130
+      actions: ["[huskhomes:trade-request] deny"]
+  exit:
+    label: "Close"

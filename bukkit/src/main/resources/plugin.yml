@@ -10,6 +10,7 @@ softdepend:
   - Vault
   - PlaceholderAPI
   - DialogEngine
+  - AxTrade
   - dynmap
   - BlueMap
   - Pl3xMap

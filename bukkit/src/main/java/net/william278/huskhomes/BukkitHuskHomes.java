@@ -42,6 +42,7 @@ import net.william278.huskhomes.hook.BukkitHookProvider;
 import net.william278.huskhomes.hook.Hook;
 import net.william278.huskhomes.listener.BukkitEventListener;
 import net.william278.huskhomes.listener.PlayerTargetDialog;
+import net.william278.huskhomes.config.PlayerTargetCommands;
 import net.william278.huskhomes.listener.EventListener;
 import net.william278.huskhomes.manager.Manager;
 import net.william278.huskhomes.network.Broker;
@@ -58,6 +59,7 @@ import net.william278.toilet.BukkitToilet;
 import net.william278.toilet.Toilet;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginDescriptionFile;
@@ -74,6 +76,7 @@ import space.arim.morepaperlib.scheduling.GracefulScheduling;
 import space.arim.morepaperlib.scheduling.RegionalScheduler;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.logging.Level;
@@ -84,6 +87,7 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
         PluginMessageListener, BukkitHookProvider, BukkitSavePositionProvider, BukkitUserProvider {
 
     private AudienceProvider audiences;
+    private volatile PlayerTargetCommands playerTargetCommands = PlayerTargetCommands.empty();
     private AsynchronousScheduler asyncScheduler;
     private RegionalScheduler regionalScheduler;
     private MorePaperLib morePaperLib;
@@ -137,6 +141,20 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
     @Override
     public void onLoad() {
         this.load();
+    }
+
+    @Override
+    public void loadConfigs() {
+        HuskHomes.super.loadConfigs();
+        final File commands = new File(getDataFolder(), "commands.yml");
+        try {
+            if (!commands.exists()) {
+                saveResource("commands.yml", false);
+            }
+            playerTargetCommands = PlayerTargetCommands.load(commands);
+        } catch (IOException | InvalidConfigurationException | IllegalArgumentException exception) {
+            log(Level.WARNING, "Could not load commands.yml; keeping the previous player target commands", exception);
+        }
     }
 
     @Override
