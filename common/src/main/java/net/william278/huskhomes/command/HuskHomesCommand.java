@@ -110,14 +110,14 @@ public class HuskHomesCommand extends Command implements UserListTabCompletable 
 
     @Override
     public void execute(@NotNull CommandUser executor, @NotNull String[] args) {
-        final String action = parseStringArg(args, 0).orElse("about");
+        final String action = parseStringArg(args, 0).orElse("about").toLowerCase(Locale.ROOT);
         if (SUB_COMMANDS.containsKey(action) && !executor.hasPermission(getPermission(action))) {
             plugin.getLocales().getLocale("error_no_permission")
                     .ifPresent(executor::sendMessage);
             return;
         }
 
-        switch (action.toLowerCase()) {
+        switch (action) {
             case "about" -> executor.sendMessage(aboutMenu.toComponent());
             case "help" -> executor.sendMessage(
                     getCommandList(executor).getNearestValidPage(parseIntArg(args, 1).orElse(1))
@@ -429,8 +429,12 @@ public class HuskHomesCommand extends Command implements UserListTabCompletable 
     @Override
     @Nullable
     public List<String> suggest(@NotNull CommandUser user, @NotNull String[] args) {
+        if (args.length > 1 && !user.hasPermission(getPermission(args[0].toLowerCase(Locale.ROOT)))) {
+            return List.of();
+        }
         return switch (args.length) {
-            case 0, 1 -> SUB_COMMANDS.keySet().stream().sorted().toList();
+            case 0, 1 -> SUB_COMMANDS.keySet().stream()
+                    .filter(action -> user.hasPermission(getPermission(action))).sorted().toList();
             case 2 -> switch (args[0].toLowerCase()) {
                 case "help" -> IntStream.rangeClosed(1, getCommandList(user).getTotalPages())
                         .mapToObj(Integer::toString).toList();

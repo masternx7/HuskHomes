@@ -1,18 +1,3 @@
-To manage access to HuskHomes' features on your server, you should use a permission management plugin. However, if you're just throwing up a server with a home plugin for a group of mates, you can also just use the plugin on it's own without one and change some settings in `config.yml`.
+HuskHomes checks command permissions on Bukkit, Spigot, and Paper before executing commands. Server operators can use commands immediately. Other players need the command permission assigned through LuckPerms or a Bukkit permission attachment, even where Bukkit declares a permission enabled by default.
 
-### LuckPerms
-[LuckPerms](https://luckperms.net) is the standard, stable and recommended permissions plugin, and works on Spigot or Fabric servers. Follow the LuckPerms setup guide to get started. You can then use the `/lp editor` to assign the permissions detailed on this page to groups. A lot of HuskHomes' permissions are enabled for default users ([see below](#without-a-permissions-plugin)). You can set permissions to "false" to revoke a node from a group.
-
-### Without a permissions plugin
-All commands have default operator level access grants to let you use them without a permissions plugin. The following commands require operator (`/op <name>`):
-* /tp
-* /tphere
-* /tpaall
-* /tpall
-* /setspawn
-* /setwarp
-* /delwarp
-* /editwarp
-* /tpoffline
-
-All other commands (but _not all sub-commands_) may be used by players by default; you can [disable them outright](commands#disabling-commands) to prevent players from using them, or install a permissions plugin if you'd like finer control (_recommended_).
+Use the [commands and permissions table](commands) for the permission nodes. For example, grant `huskhomes.command.back` to allow `/back`. Death returns also require `huskhomes.command.back.death` and the `back_command.return_by_death` setting. The `huskhomes.command.back.previous` permission still controls whether ordinary teleports save a previous position and can be explicitly denied.

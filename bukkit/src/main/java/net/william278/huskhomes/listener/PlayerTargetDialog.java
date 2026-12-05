@@ -6,6 +6,7 @@ import ai.resourcepack.dialogs.api.DialogEngineAPI;
 import ai.resourcepack.dialogs.api.event.DialogCloseEvent;
 import ai.resourcepack.dialogs.api.event.DialogOpenEvent;
 import net.william278.huskhomes.BukkitHuskHomes;
+import net.william278.huskhomes.command.BukkitCommand;
 import net.william278.huskhomes.config.PlayerTargetCommands.Entry;
 import net.william278.huskhomes.config.PlayerTargetCommands.Mode;
 import net.william278.huskhomes.user.BukkitUser;
@@ -71,6 +72,11 @@ public final class PlayerTargetDialog implements Listener {
             return;
         }
         Player viewer = event.getPlayer();
+        String label = command.command().split(" ", 2)[0];
+        var registered = plugin.getMorePaperLib().commandRegistration().getServerCommandMap().getCommand(label);
+        if (registered instanceof BukkitCommand huskCommand && !huskCommand.testPermissionSilent(viewer)) {
+            return;
+        }
         UUID owner = viewer.getUniqueId();
         Selection selection = new Selection(command);
         Selection previous = selections.put(owner, selection);

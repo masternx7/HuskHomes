@@ -19,6 +19,7 @@
 
 package net.william278.huskhomes.user;
 
+import net.luckperms.api.LuckPerms;
 import net.william278.huskhomes.BukkitHuskHomes;
 import net.william278.huskhomes.network.PluginMessageBroker;
 import net.william278.huskhomes.position.Location;
@@ -26,6 +27,7 @@ import net.william278.huskhomes.position.Position;
 import net.william278.huskhomes.teleport.TeleportationException;
 import net.william278.huskhomes.util.BukkitPaperCompat;
 import org.bukkit.NamespacedKey;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.metadata.MetadataValue;
@@ -87,7 +89,43 @@ public class BukkitUser extends OnlineUser {
 
     @Override
     public boolean hasPermission(@NotNull String node) {
-        return bukkitPlayer.hasPermission(node);
+        if (!node.startsWith("huskhomes.command.") || node.equals("huskhomes.command.back.previous")) {
+            return bukkitPlayer.hasPermission(node);
+        }
+        return hasCommandPermission(bukkitPlayer, node);
+    }
+
+    public static boolean hasCommandPermission(@NotNull CommandSender sender, @NotNull String node) {
+
+        if (sender.isOp()) {
+            return true;
+        }
+        if (!sender.hasPermission(node)) {
+            return false;
+        }
+        if (!(sender instanceof Player player)) {
+            return true;
+        }
+        if (player.getServer().getPluginManager().isPluginEnabled("LuckPerms")) {
+            return hasLuckPermsGrant(player, node);
+        }
+        // Bukkit adds default permissions to this list without an attachment.
+        return player.getEffectivePermissions().stream().anyMatch(permission ->
+                permission.getAttachment() != null && permission.getValue() && permission.getPermission().equals(node));
+    }
+
+    private static boolean hasLuckPermsGrant(@NotNull Player player, @NotNull String node) {
+        final LuckPerms luckPerms = player.getServer().getServicesManager().load(LuckPerms.class);
+        if (luckPerms == null) {
+            return false;
+        }
+        final var user = luckPerms.getUserManager().getUser(player.getUniqueId());
+        if (user == null) {
+            return false;
+        }
+        final var queryOptions = luckPerms.getContextManager().getQueryOptions(player);
+        final var result = user.getCachedData().getPermissionData(queryOptions).queryPermission(node);
+        return result.result().asBoolean() && result.node() != null;
     }
 
     @Override

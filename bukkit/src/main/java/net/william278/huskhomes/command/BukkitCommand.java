@@ -20,8 +20,10 @@
 package net.william278.huskhomes.command;
 
 import net.william278.huskhomes.BukkitHuskHomes;
+import net.william278.huskhomes.user.BukkitUser;
 import net.william278.huskhomes.user.CommandUser;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ProxiedCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionDefault;
@@ -45,8 +47,25 @@ public class BukkitCommand extends org.bukkit.command.Command {
     }
 
     @Override
+    public boolean testPermissionSilent(@NotNull CommandSender sender) {
+        return BukkitUser.hasCommandPermission(resolveSender(sender), command.getPermission());
+    }
+
+    private static CommandSender resolveSender(CommandSender sender) {
+        while (sender instanceof ProxiedCommandSender proxy) {
+            sender = proxy.getCaller();
+        }
+        return sender;
+    }
+
+    @Override
     public boolean execute(@NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String[] args) {
-        this.command.onExecuted(sender instanceof Player p ? plugin.getOnlineUser(p) : plugin.getConsole(), args);
+        final CommandSender executor = resolveSender(sender);
+        if (executor instanceof Player player) {
+            this.command.onExecuted(plugin.getOnlineUser(player), args);
+        } else if (testPermission(sender)) {
+            this.command.onExecuted(plugin.getConsole(), args);
+        }
         return true;
     }
 
@@ -54,10 +73,11 @@ public class BukkitCommand extends org.bukkit.command.Command {
     @Override
     public List<String> tabComplete(@NotNull CommandSender sender, @NotNull String alias,
                                     @NotNull String[] args) throws IllegalArgumentException {
-        if (!(this.command instanceof TabCompletable completable)) {
+        if (!testPermissionSilent(sender) || !(this.command instanceof TabCompletable completable)) {
             return List.of();
         }
-        final CommandUser user = sender instanceof Player p ? plugin.getOnlineUser(p) : plugin.getConsole();
+        final CommandSender executor = resolveSender(sender);
+        final CommandUser user = executor instanceof Player p ? plugin.getOnlineUser(p) : plugin.getConsole();
         return completable.getSuggestions(user, args);
     }
 

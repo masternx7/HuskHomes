@@ -1,6 +1,8 @@
 HuskHomes provides a range of commands for you to use. This page will detail the permissions for each command to [let you manage access](managing-access) to the plugin's different features.
 
 ## Commands & Permissions Table
+
+The default column describes the permission declarations. Bukkit, Spigot, and Paper also require players to have an assigned command permission. Server operators may use commands immediately. See [Managing Access](managing-access).
 > **Command Conflicts:** If you have multiple plugins providing similar commands, you may need to [create aliases](command-conflicts) to ensure HuskHomes' commands take priority.
 
 <table align="right" style="width: max-content">

@@ -48,6 +48,9 @@ public class WarpListCommand extends ListCommand {
     }
 
     protected void showWarpList(@NotNull CommandUser executor, int pageNumber) {
+        if (!checkPermission(executor)) {
+            return;
+        }
         if (executor instanceof OnlineUser user && cachedLists.containsKey(user.getUuid())) {
             executor.sendMessage(cachedLists.get(user.getUuid()).getNearestValidPage(pageNumber));
             return;

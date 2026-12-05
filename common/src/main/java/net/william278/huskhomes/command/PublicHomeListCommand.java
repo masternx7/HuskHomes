@@ -49,6 +49,9 @@ public class PublicHomeListCommand extends ListCommand {
     }
 
     public void showPublicHomeList(@NotNull CommandUser executor, @Nullable String nameFilter, int pageNumber) {
+        if (!checkPermission(executor)) {
+            return;
+        }
         if (nameFilter == null && executor instanceof OnlineUser user && cachedLists.containsKey(user.getUuid())) {
             executor.sendMessage(cachedLists.get(user.getUuid()).getNearestValidPage(pageNumber));
             return;

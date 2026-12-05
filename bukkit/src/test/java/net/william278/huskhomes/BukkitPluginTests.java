@@ -24,7 +24,10 @@ import be.seeseemelk.mockbukkit.ServerMock;
 import be.seeseemelk.mockbukkit.entity.PlayerMock;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.william278.huskhomes.command.BukkitCommand;
 import net.william278.huskhomes.command.Command;
+import net.william278.huskhomes.command.HuskHomesCommand;
+import net.william278.huskhomes.command.WarpCommand;
 import net.william278.huskhomes.position.*;
 import net.william278.huskhomes.user.BukkitUser;
 import net.william278.huskhomes.user.ConsoleUser;
@@ -93,6 +96,83 @@ public class BukkitPluginTests {
             Assertions.assertNotNull(plugin.getConfig());
         }
 
+    }
+
+    @Test
+    void backRequiresAGrantForPlayersAndAllowsOperators() {
+        final PlayerMock player = server.addPlayer();
+        player.setOp(false);
+        final String permission = "huskhomes.command.back";
+        final org.bukkit.command.Command back = server.getCommandMap().getCommand("huskhomes:back");
+        Assertions.assertNotNull(back);
+        Assertions.assertTrue(player.hasPermission(permission));
+        Assertions.assertFalse(back.testPermissionSilent(player));
+
+        final var attachment = player.addAttachment(plugin, permission, true);
+        Assertions.assertTrue(back.testPermissionSilent(player));
+        attachment.setPermission(permission, false);
+        Assertions.assertFalse(back.testPermissionSilent(player));
+
+        player.setOp(true);
+        Assertions.assertTrue(back.testPermissionSilent(player));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> everyRegisteredCommandAndAliasChecksPermissions() {
+        return plugin.getCommands().stream().flatMap(command ->
+                Stream.concat(Stream.of(command.getName()), command.getAliases().stream())
+                        .distinct()
+                        .flatMap(label -> Stream.of(label, "huskhomes:" + label))
+                        .map(label -> DynamicTest.dynamicTest("/" + label, () -> {
+                            final var registered = Assertions.assertInstanceOf(
+                                    BukkitCommand.class, server.getCommandMap().getCommand(label));
+                            Assertions.assertEquals(command.getPermission(), registered.getPermission());
+
+                            final PlayerMock player = server.addPlayer();
+                            player.setOp(false);
+                            Assertions.assertFalse(registered.testPermissionSilent(player));
+                            registered.execute(player, label, new String[0]);
+                            assertPermissionDenied(player);
+
+                            final var attachment = player.addAttachment(plugin, command.getPermission(), true);
+                            Assertions.assertTrue(registered.testPermissionSilent(player));
+                            attachment.setPermission(command.getPermission(), false);
+                            Assertions.assertFalse(registered.testPermissionSilent(player));
+                            player.setOp(true);
+                            Assertions.assertTrue(registered.testPermissionSilent(player));
+                        })));
+    }
+
+    @Test
+    void warpWithoutArgumentsChecksTheWarpListPermission() {
+        final PlayerMock player = server.addPlayer();
+        player.setOp(false);
+        final WarpCommand warp = plugin.getCommand(WarpCommand.class).orElseThrow();
+        player.addAttachment(plugin, warp.getPermission(), true);
+
+        warp.execute(plugin.getOnlineUser(player), new String[0]);
+
+        assertPermissionDenied(player);
+    }
+
+    @Test
+    void mixedCaseSubcommandStillChecksItsOwnPermission() {
+        final PlayerMock player = server.addPlayer();
+        player.setOp(false);
+        final HuskHomesCommand command = plugin.getCommand(HuskHomesCommand.class).orElseThrow();
+        player.addAttachment(plugin, command.getPermission(), true);
+
+        command.execute(plugin.getOnlineUser(player), new String[]{"ABOUT"});
+
+        assertPermissionDenied(player);
+    }
+
+    private static void assertPermissionDenied(PlayerMock player) {
+        final PlainTextComponentSerializer serializer = PlainTextComponentSerializer.plainText();
+        final Component actual = player.nextComponentMessage();
+        Assertions.assertNotNull(actual);
+        Assertions.assertEquals(serializer.serialize(plugin.getLocales().getLocale("error_no_permission").orElseThrow()),
+                serializer.serialize(actual));
     }
 
     @Nested

@@ -60,6 +60,9 @@ public class HomeListCommand extends ListCommand {
     }
 
     protected void showHomeList(@NotNull CommandUser executor, @NotNull String homeOwner, int pageNumber) {
+        if (!checkPermission(executor)) {
+            return;
+        }
         final Optional<User> targetUser = plugin.getDatabase().getUser(homeOwner).map(SavedUser::getUser);
         final User user;
         final int page;

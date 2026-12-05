@@ -40,12 +40,17 @@ public abstract class Command extends Node {
 
     @Override
     public final void onExecuted(@NotNull CommandUser executor, @NotNull String[] args) {
-        if (!executor.hasPermission(getPermission())) {
-            plugin.getLocales().getLocale("error_no_permission")
-                    .ifPresent(executor::sendMessage);
-            return;
+        if (checkPermission(executor)) {
+            plugin.runAsync(() -> this.execute(executor, args));
         }
-        plugin.runAsync(() -> this.execute(executor, args));
+    }
+
+    protected final boolean checkPermission(@NotNull CommandUser executor) {
+        if (executor.hasPermission(getPermission())) {
+            return true;
+        }
+        plugin.getLocales().getLocale("error_no_permission").ifPresent(executor::sendMessage);
+        return false;
     }
 
     public abstract void execute(@NotNull CommandUser executor, @NotNull String[] args);
