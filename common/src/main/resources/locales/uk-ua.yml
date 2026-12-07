@@ -91,6 +91,7 @@ locales:
   set_warp_success: '<#00FB9A>Успішно створено варп</#00FB9A> <bold><#00FB9A>%1%</#00FB9A></bold>'
   set_spawn_success: '<#00FB9A>Moved the spawn position to your current location.</#00FB9A>'
   set_first_spawn_success: '<#00FB9A>Moved the first-join spawn position to your current location.</#00FB9A>'
+  world_balance_teleported: '<#00FB9A>Balancing worlds: moved you to %1%.</#00FB9A>'
   spawn_warp_default_description: 'Позиція /spawn сервера'
   item_no_description: '(No description)'
   delete_all_homes_confirm: '<#FF3300>Warning:</#FF3300> <#FF7E5E>Ви впевнені, що хочете видалити всі свої домівки?</#FF7E5E><br><gray>Після підтвердження відновити їх буде неможливо.</gray><br><gray>→</gray> <#FF3300><click:run_command:''/delhome all confirm''><hover:show_text:''<#FF3300>Натисніть, щоб підтвердити видалення. Цю дію\nнеможливо скасувати.</#FF3300>''>[Підтвердити]</hover></click></#FF3300>'

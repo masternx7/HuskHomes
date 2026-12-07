@@ -91,6 +91,7 @@ locales:
   set_warp_success: '<#00FB9A>Đặt thành công một warp với tên</#00FB9A> <bold><#00FB9A>%1%</#00FB9A></bold>'
   set_spawn_success: '<#00FB9A>Đã di chuyển vị trí spawn đến vị trí hiện tại của bạn</#00FB9A>'
   set_first_spawn_success: '<#00FB9A>Moved the first-join spawn position to your current location.</#00FB9A>'
+  world_balance_teleported: '<#00FB9A>Balancing worlds: moved you to %1%.</#00FB9A>'
   spawn_warp_default_description: 'Vị trí /spawn của máy chủ'
   item_no_description: '(Không có mô tả)'
   delete_all_homes_confirm: '<#FF3300>Cảnh báo:</#FF3300> <#FF7E5E>Bạn có chắc sẽ xóa hết tất cả nhà của bạn?!?!</#FF7E5E><br><gray>Một khi bạn chấp nhận, nó sẽ không thể khôi phục lại!</gray><br><gray>→</gray> <#FF3300><click:run_command:''/delhome all confirm''><hover:show_text:''<#FF3300>Bấm để chấp nhận xóa. Điều này sẽ không thể hoàn\ntác.</#FF3300>''>[Chấp nhận]</hover></click></#FF3300>'

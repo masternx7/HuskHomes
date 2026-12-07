@@ -36,6 +36,7 @@ import net.william278.huskhomes.config.Locales;
 import net.william278.huskhomes.config.Server;
 import net.william278.huskhomes.config.Settings;
 import net.william278.huskhomes.config.Spawn;
+import net.william278.huskhomes.config.WorldBalance;
 import net.william278.huskhomes.database.Database;
 import net.william278.huskhomes.event.BukkitEventDispatcher;
 import net.william278.huskhomes.hook.BukkitHookProvider;
@@ -106,6 +107,8 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
     private Settings settings;
     @Setter
     private Locales locales;
+    @Setter
+    private WorldBalance worldBalance;
     @Setter
     private Database database;
     @Setter
@@ -306,6 +309,12 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
     @Override
     public Optional<Spawn> getFirstSpawnPe() {
         return Optional.ofNullable(firstSpawnPe);
+    }
+
+    @Override
+    @NotNull
+    public WorldBalance getWorldBalance() {
+        return worldBalance;
     }
 
     @Override

@@ -17,6 +17,7 @@
 * ⏰ [[Cooldowns]]
 * 🌎 [[Global Spawn]]
 * 🛏️ [[Global Respawning]]
+* ⚖️ [[World Balance]]
 * ❓ [[FAQs]]
 
 ## Guides

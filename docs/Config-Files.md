@@ -5,6 +5,10 @@ This page contains the configuration structure for HuskHomes.
   - 📄 `config.yml`: General plugin configuration
   - 📄 `server.yml`: (Cross-server setups only) Server ID configuration
   - 📄 `spawn.yml`: Local saved server spawn position. Use /setspawn to generate this file
+  - 📄 `spawn-pe.yml`: Local saved Bedrock spawn position. Use /setspawnpe to generate this file
+  - 📄 `first-spawn.yml`: Local first-join spawn position. Use /setfirstspawn to generate this file
+  - 📄 `first-spawn-pe.yml`: Local Bedrock first-join spawn position. Use /setfirstspawnpe to generate this file
+  - 📄 `world-balance.yml`: World balancing groups and settings
   - 📄 `messages-xx-xx.yml`: Plugin locales, formatted in MineDown (see [[Translations]])
   - 📄 `safety/unsafe_blocks.yml`: If exists, overrides the built-in unsafe block list
 

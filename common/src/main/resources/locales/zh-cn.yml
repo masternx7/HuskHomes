@@ -91,6 +91,7 @@ locales:
   set_warp_success: '<#00FB9A>成功设置地标</#00FB9A> <bold><#00FB9A>%1%</#00FB9A></bold>'
   set_spawn_success: '<#00FB9A>将重生点更新到你所在的位置</#00FB9A>'
   set_first_spawn_success: '<#00FB9A>Moved the first-join spawn position to your current location.</#00FB9A>'
+  world_balance_teleported: '<#00FB9A>Balancing worlds: moved you to %1%.</#00FB9A>'
   spawn_warp_default_description: '这个服务器的 /spawn 位置'
   item_no_description: '(没有描述)'
   delete_all_homes_confirm: '<#FF3300>警告:</#FF3300> <#FF7E5E>你确定删除这个家吗?</#FF7E5E><br><gray>此操作无法撤消!</gray><br><gray>→</gray> <#FF3300><click:run_command:''/delhome all confirm''><hover:show_text:''<#FF3300>点击删除, 此操作无法撤消!</#FF3300>''>[删除]</hover></click></#FF3300>'

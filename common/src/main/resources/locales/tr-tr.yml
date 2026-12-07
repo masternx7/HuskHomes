@@ -91,6 +91,7 @@ locales:
   set_warp_success: '<bold><#00FB9A>%1%</#00FB9A></bold> <#00FB9A>adında yeni bir warp başarıyla ayarlandı</#00FB9A>'
   set_spawn_success: '<#00FB9A>Spawn konumu mevcut konumunuzla güncellendi.</#00FB9A>'
   set_first_spawn_success: '<#00FB9A>Moved the first-join spawn position to your current location.</#00FB9A>'
+  world_balance_teleported: '<#00FB9A>Balancing worlds: moved you to %1%.</#00FB9A>'
   spawn_warp_default_description: 'Sunucunun /spawn konumu'
   item_no_description: '(Açıklama yok)'
   delete_all_homes_confirm: '<#FF3300>Uyarı:</#FF3300> <#FF7E5E>Tüm evlerinizi silmek istediğinizden emin misiniz?</#FF7E5E><br><gray>Onayladıktan sonra, onları kurtarmak mümkün olmayacak.</gray><br><gray>→</gray> <#FF3300><click:run_command:''/delhome all confirm''><hover:show_text:''<#FF3300>Silme işlemini onaylamak için tıklayın. Bu geri\nalınamaz.</#FF3300>''>[Onayla]</hover></click></#FF3300>'

@@ -23,8 +23,10 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 //#if MC>=260102
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.minecraft.server.level.ServerPlayer;
 //#else
+//$$ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 //$$ import net.minecraft.server.network.ServerPlayerEntity;
 //#endif
 import net.william278.huskhomes.FabricHuskHomes;
@@ -101,6 +103,15 @@ public class FabricEventListener extends EventListener {
             getPlugin().getOnlineUserMap().remove(uuid);
             super.handlePlayerRespawn(getPlugin().getOnlineUser(newPlayer));
         });
+
+        // World change event
+        //#if MC>=260102
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) ->
+                super.handlePlayerChangedWorld(getPlugin().getOnlineUser(player)));
+        //#else
+        //$$ ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
+        //$$         super.handlePlayerChangedWorld(getPlugin().getOnlineUser(player)));
+        //#endif
     }
 
     @NotNull

@@ -24,6 +24,7 @@ import lombok.AllArgsConstructor;
 import net.william278.huskhomes.HuskHomes;
 import net.william278.huskhomes.command.BackCommand;
 import net.william278.huskhomes.config.Settings;
+import net.william278.huskhomes.manager.WorldBalanceManager;
 import net.william278.huskhomes.network.Broker;
 import net.william278.huskhomes.network.Message;
 import net.william278.huskhomes.network.Payload;
@@ -106,9 +107,13 @@ public abstract class EventListener {
                 }
             });
 
-            // Send first-time joiners to the first-join spawn
+            // Send first-time joiners to the first-join spawn; balance other joins
             if (firstJoin) {
-                this.handleFirstJoinSpawn(onlineUser);
+                if (!this.handleFirstJoinSpawn(onlineUser)) {
+                    this.scheduleWorldBalance(onlineUser);
+                }
+            } else {
+                this.scheduleWorldBalance(onlineUser);
             }
         });
     }
@@ -117,15 +122,49 @@ public abstract class EventListener {
      * Teleport a first-time joiner to the configured first-join spawn on this server.
      *
      * @param onlineUser the joining {@link OnlineUser}
+     * @return {@code true} if a first-join spawn was scheduled
      */
-    private void handleFirstJoinSpawn(@NotNull OnlineUser onlineUser) {
-        plugin.getFirstSpawnPosition(onlineUser.isBedrockPlayer()).ifPresent(spawn ->
-                plugin.runSyncDelayed(() -> Teleport.builder(plugin)
-                        .teleporter(onlineUser)
-                        .target(spawn)
-                        .updateLastPosition(false)
-                        .buildAndComplete(false), onlineUser, 40L)
-        );
+    private boolean handleFirstJoinSpawn(@NotNull OnlineUser onlineUser) {
+        final Optional<Position> spawn = plugin.getFirstSpawnPosition(onlineUser.isBedrockPlayer());
+        if (spawn.isEmpty()) {
+            return false;
+        }
+
+        // Don't let the world balancer override the first-join spawn
+        plugin.getManager().worldBalance().suppressNextChange(onlineUser);
+        plugin.runSyncDelayed(() -> Teleport.builder(plugin)
+                .teleporter(onlineUser)
+                .target(spawn.get())
+                .updateLastPosition(false)
+                .buildAndComplete(false), onlineUser, 40L);
+        return true;
+    }
+
+    /**
+     * Schedule a world balance check after a player joins.
+     *
+     * @param onlineUser the joining {@link OnlineUser}
+     */
+    private void scheduleWorldBalance(@NotNull OnlineUser onlineUser) {
+        plugin.runSyncDelayed(() -> plugin.runAsync(() ->
+                plugin.getManager().worldBalance().balance(onlineUser)), onlineUser, 20L);
+    }
+
+    /**
+     * Handle when an {@link OnlineUser} changes worlds.
+     *
+     * @param onlineUser the user who changed worlds
+     */
+    protected final void handlePlayerChangedWorld(@NotNull OnlineUser onlineUser) {
+        final WorldBalanceManager manager = plugin.getManager().worldBalance();
+
+        // Skip the world change caused by the plugin's own balance teleport
+        if (manager.isBalancing(onlineUser.getUuid())) {
+            manager.finishBalance(onlineUser.getUuid());
+            return;
+        }
+
+        plugin.runAsync(() -> manager.balance(onlineUser));
     }
 
     /**

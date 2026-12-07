@@ -69,6 +69,7 @@ import net.william278.huskhomes.config.Locales;
 import net.william278.huskhomes.config.Server;
 import net.william278.huskhomes.config.Settings;
 import net.william278.huskhomes.config.Spawn;
+import net.william278.huskhomes.config.WorldBalance;
 import net.william278.huskhomes.database.Database;
 import net.william278.huskhomes.event.FabricEventDispatcher;
 import net.william278.huskhomes.hook.FabricHookProvider;
@@ -134,6 +135,8 @@ public class FabricHuskHomes implements DedicatedServerModInitializer, HuskHomes
     private Settings settings;
     @Setter
     private Locales locales;
+    @Setter
+    private WorldBalance worldBalance;
     @Setter
     private Database database;
     @Setter
@@ -268,6 +271,12 @@ public class FabricHuskHomes implements DedicatedServerModInitializer, HuskHomes
     @Override
     public Optional<Spawn> getFirstSpawnPe() {
         return Optional.ofNullable(firstSpawnPe);
+    }
+
+    @Override
+    @NotNull
+    public WorldBalance getWorldBalance() {
+        return worldBalance;
     }
 
     @Override

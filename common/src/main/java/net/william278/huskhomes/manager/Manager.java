@@ -29,12 +29,14 @@ public class Manager {
     private final HomesManager homes;
     private final WarpsManager warps;
     private final RequestsManager requests;
+    private final WorldBalanceManager worldBalance;
 
     public Manager(@NotNull HuskHomes plugin) {
         this.plugin = plugin;
         this.homes = new HomesManager(plugin);
         this.warps = new WarpsManager(plugin);
         this.requests = new RequestsManager(plugin);
+        this.worldBalance = new WorldBalanceManager(plugin);
     }
 
     @NotNull
@@ -50,6 +52,11 @@ public class Manager {
     @NotNull
     public RequestsManager requests() {
         return requests;
+    }
+
+    @NotNull
+    public WorldBalanceManager worldBalance() {
+        return worldBalance;
     }
 
     // Update caches on all servers

@@ -50,6 +50,7 @@ public interface ConfigProvider {
         loadServerSpawnPe();
         loadFirstSpawn();
         loadFirstSpawnPe();
+        loadWorldBalance();
         loadUnsafeBlocks();
     }
 
@@ -78,6 +79,32 @@ public interface ConfigProvider {
                 YAML_CONFIGURATION_PROPERTIES.header(Settings.CONFIG_HEADER).build()
         ));
         Home.setDelimiter(getSettings().getGeneral().getHomeDelimiter());
+    }
+
+    /**
+     * Get the world balance settings.
+     *
+     * @return the world balance settings
+     */
+    @NotNull
+    WorldBalance getWorldBalance();
+
+    /**
+     * Set the world balance settings.
+     *
+     * @param worldBalance the world balance settings
+     */
+    void setWorldBalance(@NotNull WorldBalance worldBalance);
+
+    /**
+     * Load the world balance settings from the config file.
+     */
+    default void loadWorldBalance() {
+        setWorldBalance(YamlConfigurations.update(
+                getConfigDirectory().resolve("world-balance.yml"),
+                WorldBalance.class,
+                YAML_CONFIGURATION_PROPERTIES.header(WorldBalance.CONFIG_HEADER).build()
+        ));
     }
 
     /**

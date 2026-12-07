@@ -91,6 +91,7 @@ locales:
   set_warp_success: '<#00FB9A>Pomyślnie ustawiono nowy warp o nazwie</#00FB9A> <bold><#00FB9A>%1%</#00FB9A></bold>'
   set_spawn_success: '<#00FB9A>Przeniesiono punkt spawnu na Twoją obecną lokalizację.</#00FB9A>'
   set_first_spawn_success: '<#00FB9A>Moved the first-join spawn position to your current location.</#00FB9A>'
+  world_balance_teleported: '<#00FB9A>Balancing worlds: moved you to %1%.</#00FB9A>'
   spawn_warp_default_description: 'Punkt spawnu serwera'
   item_no_description: '(Brak opisu)'
   delete_all_homes_confirm: '<#FF3300>Ostrzeżenie:</#FF3300> <#FF7E5E>Czy na pewno chcesz usunąć wszystkie swoje domy?</#FF7E5E><br><gray>Po potwierdzeniu tej operacji nie będzie możliwe ich odzyskanie.</gray><br><gray>→</gray> <#FF3300><click:run_command:''/delhome all confirm''><hover:show_text:''<#FF3300>Kliknij, aby potwierdzić usunięcie. Tej operacji\nnie można cofnąć.</#FF3300>''>[Potwierdź]</hover></click></#FF3300>'
