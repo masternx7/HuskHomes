@@ -101,9 +101,10 @@ public class WorldBalanceManager {
                     .ifPresent(world -> counts.merge(world, 1, Integer::sum));
         }
 
-        // If the current world is already one of the least crowded, don't move the player
+        // If the current world isn't sufficiently more crowded than the least crowded, don't move the player
         final int least = counts.values().stream().mapToInt(Integer::intValue).min().orElse(0);
-        if (counts.get(current) <= least) {
+        final int minimumDifference = Math.max(1, settings.getMinimumDifference());
+        if (counts.get(current) - least < minimumDifference) {
             return;
         }
 

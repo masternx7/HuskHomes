@@ -10,6 +10,11 @@ This feature is configured in `plugins/HuskHomes/world-balance.yml`:
 # Whether world balancing is enabled.
 enabled: true
 
+# The minimum player count difference required before a player is balanced.
+# 1 = move whenever another world has fewer players.
+# 2 = only move if the current world has at least 2 more players than the least crowded world.
+minimum_difference: 1
+
 # Groups of worlds to balance players between.
 # When a player enters a world in a group, they will be teleported to the
 # world in that group with the fewest players (using the same coordinates).
@@ -22,6 +27,7 @@ groups:
     - skyblock2
 ```
 
+- `minimum_difference` controls how much more crowded the current world must be before the player is moved. The default is `1` (any difference).
 - Worlds in a group must be loaded on the same server.
 - Balancing is performed when a player joins the server or changes into a world in a group.
 - The player is teleported to the **same coordinates** in the target world. Make sure the worlds in a group have compatible terrain at those coordinates (e.g. world copies).

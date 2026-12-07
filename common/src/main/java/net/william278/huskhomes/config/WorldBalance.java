@@ -48,6 +48,12 @@ public class WorldBalance {
     @Comment("Whether world balancing is enabled.")
     private boolean enabled = false;
 
+    @Comment({"The minimum player count difference required before a player is balanced.",
+            "For example, a value of 2 means a player will only be moved if their current",
+            "world has at least 2 more players than the least crowded world in the group.",
+            "Set to 1 to balance whenever another world has fewer players."})
+    private int minimumDifference = 1;
+
     @Comment({"Groups of worlds to balance players between.",
             "When a player enters a world in a group, they will be teleported to the",
             "world in that group with the fewest players (using the same coordinates).",
