@@ -27,16 +27,19 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.Method;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 public final class BukkitPaperCompat {
 
     private static final Method TELEPORT_ASYNC;
     private static final Method GET_CHUNK_AT_ASYNC;
+    private static final Method GET_RESPAWN_LOCATION_ASYNC;
 
     static {
         Method teleportAsync = null;
         Method getChunkAtAsync = null;
+        Method getRespawnLocationAsync = null;
         try {
             teleportAsync = Player.class.getMethod(
                     "teleportAsync", org.bukkit.Location.class, PlayerTeleportEvent.TeleportCause.class
@@ -47,11 +50,29 @@ public final class BukkitPaperCompat {
             getChunkAtAsync = World.class.getMethod("getChunkAtAsync", org.bukkit.Location.class);
         } catch (NoSuchMethodException ignored) {
         }
+        try {
+            getRespawnLocationAsync = Player.class.getMethod("getRespawnLocationAsync", boolean.class);
+        } catch (NoSuchMethodException ignored) {
+        }
         TELEPORT_ASYNC = teleportAsync;
         GET_CHUNK_AT_ASYNC = getChunkAtAsync;
+        GET_RESPAWN_LOCATION_ASYNC = getRespawnLocationAsync;
     }
 
     private BukkitPaperCompat() {
+    }
+
+    @NotNull
+    @SuppressWarnings("unchecked")
+    public static CompletableFuture<Optional<org.bukkit.Location>> getRespawnLocation(@NotNull Player player) {
+        if (GET_RESPAWN_LOCATION_ASYNC == null) {
+            return CompletableFuture.completedFuture(Optional.ofNullable(player.getBedSpawnLocation()));
+        }
+        try {
+            return (CompletableFuture<Optional<org.bukkit.Location>>) GET_RESPAWN_LOCATION_ASYNC.invoke(player, true);
+        } catch (ReflectiveOperationException e) {
+            return CompletableFuture.failedFuture(e);
+        }
     }
 
     public static void teleportAsync(@NotNull Player player, @NotNull org.bukkit.Location location) {

@@ -122,10 +122,10 @@ public class FabricHuskHomes implements DedicatedServerModInitializer, HuskHomes
     private MinecraftServer minecraftServer;
     private Toilet toilet;
 
-    private final Set<SavedUser> savedUsers = Sets.newHashSet();
+    private final Set<SavedUser> savedUsers = Sets.newConcurrentHashSet();
     private final Set<UUID> currentlyOnWarmup = Sets.newConcurrentHashSet();
     private final Set<UUID> warmupDamagedUsers = Sets.newConcurrentHashSet();
-    private final Map<UUID, OnlineUser> onlineUserMap = Maps.newHashMap();
+    private final Map<UUID, OnlineUser> onlineUserMap = Maps.newConcurrentMap();
     private final Map<String, List<User>> globalUserList = Maps.newConcurrentMap();
     private final List<Command> commands = Lists.newArrayList();
 
@@ -136,7 +136,7 @@ public class FabricHuskHomes implements DedicatedServerModInitializer, HuskHomes
     @Setter
     private Locales locales;
     @Setter
-    private WorldBalance worldBalance;
+    private volatile WorldBalance worldBalance;
     @Setter
     private Database database;
     @Setter

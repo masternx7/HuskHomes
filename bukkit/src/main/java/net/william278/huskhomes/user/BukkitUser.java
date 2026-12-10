@@ -78,6 +78,12 @@ public class BukkitUser extends OnlineUser {
     }
 
     @Override
+    public CompletableFuture<Optional<Position>> getBedSpawnPositionAsync() {
+        return BukkitPaperCompat.getRespawnLocation(bukkitPlayer)
+                .thenApply(location -> location.map(loc -> BukkitHuskHomes.Adapter.adapt(loc, plugin.getServerName())));
+    }
+
+    @Override
     public double getHealth() {
         return bukkitPlayer.getHealth();
     }

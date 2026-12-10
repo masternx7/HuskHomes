@@ -46,12 +46,6 @@ public class FabricEventListener extends EventListener {
     public void register() {
         // Join event
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            //#if MC>=260102
-            UUID uuid = handler.getPlayer().getUUID();
-            //#else
-            //$$ UUID uuid = handler.getPlayer().getUuid();
-            //#endif
-            getPlugin().getOnlineUserMap().remove(uuid);
             super.handlePlayerJoin(getPlugin().getOnlineUser(handler.getPlayer()));
         });
 
@@ -95,12 +89,6 @@ public class FabricEventListener extends EventListener {
 
         // Respawn event
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
-            //#if MC>=260102
-            UUID uuid = oldPlayer.getUUID();
-            //#else
-            //$$ UUID uuid = oldPlayer.getUuid();
-            //#endif
-            getPlugin().getOnlineUserMap().remove(uuid);
             super.handlePlayerRespawn(getPlugin().getOnlineUser(newPlayer));
         });
 

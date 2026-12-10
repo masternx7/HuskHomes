@@ -36,3 +36,33 @@ groups:
 - If a [first-join spawn](Commands) is configured with `/setfirstspawn`, it takes precedence over balancing for that first join.
 
 After editing the file, run `/huskhomes reload` (or restart the server) to apply the changes.
+
+## Using a different warp point in each world
+
+To share one `/warp dungeon` command across three worlds, stand at the intended arrival point in each world and save it:
+
+| World | Command |
+| --- | --- |
+| `dungeon1` | `/setwarp dungeon` |
+| `dungeon2` | `/setwarp dungeon-2-entry` |
+| `dungeon3` | `/setwarp dungeon-3-entry` |
+
+Add the group and the alternate warp names to `world-balance.yml`:
+
+```yaml
+enabled: true
+minimum_difference: 1
+groups:
+  dungeon:
+    - dungeon1
+    - dungeon2
+    - dungeon3
+warp_destinations:
+  dungeon:
+    - dungeon-2-entry
+    - dungeon-3-entry
+```
+
+After `/huskhomes reload`, `/warp dungeon` compares the number of other players at each eligible world when the teleport runs, including after any warmup. It uses the saved point in the least crowded world if the difference meets `minimum_difference`. A tie with the primary world keeps the primary warp. Ties between eligible alternatives follow their configured order.
+
+Alternate warps must be loaded on the same server and be in the primary warp's group. The primary warp's permission governs access to this route, so only list destinations that players using the primary warp should be able to enter. Use `/setwarppe` with the same names to provide separate points for Bedrock players if needed.

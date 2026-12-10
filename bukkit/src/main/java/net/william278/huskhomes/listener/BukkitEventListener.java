@@ -48,7 +48,6 @@ public class BukkitEventListener extends EventListener implements Listener {
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerJoin(PlayerJoinEvent event) {
-        getPlugin().getOnlineUserMap().remove(event.getPlayer().getUniqueId());
         super.handlePlayerJoin(getPlugin().getOnlineUser(event.getPlayer()));
     }
 
@@ -67,7 +66,6 @@ public class BukkitEventListener extends EventListener implements Listener {
         if (usePaperEvents) {
             return;
         }
-        getPlugin().getOnlineUserMap().remove(event.getPlayer().getUniqueId());
         super.handlePlayerRespawn(getPlugin().getOnlineUser(event.getPlayer()));
     }
 

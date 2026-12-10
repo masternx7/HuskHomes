@@ -63,4 +63,9 @@ public class WorldBalance {
             "    - world",
             "    - world2"})
     private Map<String, List<String>> groups = new LinkedHashMap<>();
+
+    @Comment({"Alternate saved warp names for a primary /warp destination.",
+            "Each alternate must be in the same group and on the same server as the primary warp.",
+            "Example: dungeon: [dungeon-2-entry, dungeon-3-entry]"})
+    private Map<String, List<String>> warpDestinations = new LinkedHashMap<>();
 }

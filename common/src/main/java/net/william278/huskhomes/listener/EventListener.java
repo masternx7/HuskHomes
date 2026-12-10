@@ -40,6 +40,8 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.logging.Level;
 
 /**
  * A handler for when events take place.
@@ -163,8 +165,16 @@ public abstract class EventListener {
             manager.finishBalance(onlineUser.getUuid());
             return;
         }
+        if (!plugin.getWorldBalance().isEnabled()) {
+            return;
+        }
 
-        plugin.runAsync(() -> manager.balance(onlineUser));
+        final World enteredWorld = onlineUser.getPosition().getWorld();
+        plugin.runSyncDelayed(() -> {
+            if (onlineUser.isValid() && enteredWorld.equals(onlineUser.getPosition().getWorld())) {
+                plugin.runAsync(() -> manager.balance(onlineUser));
+            }
+        }, onlineUser, 1L);
     }
 
     /**
@@ -174,6 +184,7 @@ public abstract class EventListener {
      */
     protected final void handlePlayerLeave(@NotNull OnlineUser online) {
         plugin.getOnlineUserMap().remove(online.getUuid());
+        plugin.getManager().worldBalance().finishBalance(online.getUuid());
         online.removeInvulnerabilityIfPermitted();
 
         plugin.runAsync(() -> {
@@ -231,7 +242,10 @@ public abstract class EventListener {
      * @param teleporter the user to handle the checks for
      */
     private void handleInboundRespawn(@NotNull OnlineUser teleporter) {
-        final Optional<Position> bedPosition = teleporter.getBedSpawnPosition();
+        withBedSpawn(teleporter, bedPosition -> completeInboundRespawn(teleporter, bedPosition));
+    }
+
+    private void completeInboundRespawn(@NotNull OnlineUser teleporter, @NotNull Optional<Position> bedPosition) {
         if (bedPosition.isEmpty()) {
             plugin.getSpawn(teleporter.isBedrockPlayer()).ifPresent(spawn -> {
                 if (plugin.getSettings().getCrossServer().isEnabled()
@@ -320,25 +334,46 @@ public abstract class EventListener {
         if (!crossServer.isEnabled() || !crossServer.isGlobalRespawning()) {
             return;
         }
-        plugin.runAsync(() -> this.respawnGlobally(onlineUser));
+        plugin.runSyncDelayed(() -> {
+            if (onlineUser.isValid() && plugin.getOnlineUserMap().get(onlineUser.getUuid()) == onlineUser) {
+                plugin.runAsync(() -> this.respawnGlobally(onlineUser));
+            }
+        }, onlineUser, 1L);
     }
 
     // Respawn a player to where they should be
     @Blocking
     private void respawnGlobally(@NotNull OnlineUser onlineUser) {
+        final Optional<Position> respawn = plugin.getDatabase().getRespawnPosition(onlineUser);
+        if (respawn.isPresent() && respawn.get().getServer().equals(plugin.getServerName())) {
+            withBedSpawn(onlineUser, bed -> completeGlobalRespawn(onlineUser,
+                    bed.isPresent() ? respawn : Optional.empty()));
+            return;
+        }
+        completeGlobalRespawn(onlineUser, respawn);
+    }
+
+    private void withBedSpawn(@NotNull OnlineUser user, @NotNull Consumer<Optional<Position>> complete) {
+        plugin.runSync(() -> user.getBedSpawnPositionAsync().whenComplete((position, error) -> {
+            if (error != null) {
+                plugin.log(Level.WARNING, "Could not resolve respawn position for " + user.getName(), error);
+                return;
+            }
+            plugin.runAsync(() -> {
+                if (plugin.getOnlineUserMap().get(user.getUuid()) == user) {
+                    complete.accept(position);
+                }
+            });
+        }), user);
+    }
+
+    private void completeGlobalRespawn(@NotNull OnlineUser onlineUser, @NotNull Optional<Position> respawn) {
         final TeleportBuilder builder = Teleport.builder(plugin)
                 .teleporter(onlineUser)
                 .type(Teleport.Type.RESPAWN)
                 .updateLastPosition(false);
 
-        plugin.getDatabase()
-                .getRespawnPosition(onlineUser)
-                .flatMap(pos -> {
-                    if (pos.getServer().equals(plugin.getServerName()) && onlineUser.getBedSpawnPosition().isEmpty()) {
-                        return Optional.empty();
-                    }
-                    return Optional.of(pos);
-                })
+        respawn
                 .or(() -> {
                     builder.type(Teleport.Type.TELEPORT);
                     return plugin.getSpawn(onlineUser.isBedrockPlayer());

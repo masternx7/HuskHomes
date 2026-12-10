@@ -30,6 +30,7 @@ import net.william278.huskhomes.network.Message;
 import net.william278.huskhomes.network.Payload;
 import net.william278.huskhomes.network.PluginMessageBroker;
 import net.william278.huskhomes.position.Position;
+import net.william278.huskhomes.position.Warp;
 import net.william278.huskhomes.user.OnlineUser;
 import net.william278.huskhomes.util.TransactionResolver;
 import org.jetbrains.annotations.NotNull;
@@ -87,10 +88,24 @@ public class Teleport implements Completable {
         }
 
         validateTransactions();
-        resolveLocalTeleporter().ifPresentOrElse(this::executeLocal, this::executeRemote);
+        resolveLocalTeleporter().ifPresentOrElse(this::executeForLocalTeleporter, this::executeRemote);
     }
 
-    private void executeLocal(@NotNull OnlineUser teleporter) throws TeleportationException {
+    private void executeForLocalTeleporter(@NotNull OnlineUser teleporter) throws TeleportationException {
+        if (target instanceof Warp warp && actions.contains(TransactionResolver.Action.WARP_TELEPORT)) {
+            final Optional<Warp> route = plugin.getManager().worldBalance().routeWarp(warp, teleporter);
+            if (route.isPresent()) {
+                final Warp destination = route.get();
+                final Teleport routed = destination == warp ? this
+                        : new Teleport(executor, teleporter, destination, type, updateLastPosition, actions, plugin);
+                routed.executeLocal(teleporter, true);
+                return;
+            }
+        }
+        executeLocal(teleporter, false);
+    }
+
+    private void executeLocal(@NotNull OnlineUser teleporter, boolean balancedWarp) throws TeleportationException {
         if (target instanceof Username username) {
             final Optional<OnlineUser> localTarget = username.name().equals("@s")
                     ? Optional.of(executor) : username.findLocally(plugin);
@@ -130,6 +145,9 @@ public class Teleport implements Completable {
             final Position target = (Position) this.target;
             if (!plugin.getSettings().getCrossServer().isEnabled()
                     || target.getServer().equals(plugin.getServerName())) {
+                if (balancedWarp && !target.getWorld().equals(teleporter.getPosition().getWorld())) {
+                    plugin.getManager().worldBalance().suppressNextChange(teleporter);
+                }
                 teleporter.teleportLocally(target, async);
                 this.displayTeleportingComplete(teleporter);
                 teleporter.handleInvulnerability();

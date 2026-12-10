@@ -22,31 +22,44 @@ package net.william278.huskhomes;
 import be.seeseemelk.mockbukkit.MockBukkit;
 import be.seeseemelk.mockbukkit.ServerMock;
 import be.seeseemelk.mockbukkit.entity.PlayerMock;
+import de.exlll.configlib.YamlConfigurations;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.william278.huskhomes.command.BukkitCommand;
 import net.william278.huskhomes.command.Command;
 import net.william278.huskhomes.command.HuskHomesCommand;
 import net.william278.huskhomes.command.WarpCommand;
+import net.william278.huskhomes.config.ConfigProvider;
+import net.william278.huskhomes.config.WorldBalance;
+import net.william278.huskhomes.event.TeleportEvent;
 import net.william278.huskhomes.position.*;
+import net.william278.huskhomes.teleport.TimedTeleport;
 import net.william278.huskhomes.user.BukkitUser;
 import net.william278.huskhomes.user.ConsoleUser;
 import net.william278.huskhomes.user.OnlineUser;
 import net.william278.huskhomes.user.User;
 import net.william278.huskhomes.util.TransactionResolver;
 import net.william278.huskhomes.util.ValidationException;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 /**
@@ -153,6 +166,90 @@ public class BukkitPluginTests {
         warp.execute(plugin.getOnlineUser(player), new String[0]);
 
         assertPermissionDenied(player);
+    }
+
+    @Test
+    void keepsThePlayerInTheOnlineListAfterRespawn() {
+        final PlayerMock player = server.addPlayer();
+        final BukkitUser user = plugin.getOnlineUser(player);
+        server.getPluginManager().callEvent(new PlayerRespawnEvent(player, player.getLocation(), false, false,
+                PlayerRespawnEvent.RespawnReason.DEATH));
+
+        Assertions.assertSame(user, plugin.getOnlineUserExact(player.getName()).orElseThrow());
+        Assertions.assertTrue(plugin.getUserList().contains(user));
+        Assertions.assertTrue(user.isValid());
+    }
+
+    @Test
+    void routesToTheSavedPointInTheLeastCrowdedWorld(@TempDir Path directory) throws Exception {
+        final var first = server.addSimpleWorld("dungeon1");
+        final var second = server.addSimpleWorld("dungeon2");
+        final var third = server.addSimpleWorld("dungeon3");
+        final PlayerMock player = server.addPlayer();
+        final PlayerMock firstVisitor = server.addPlayer();
+        final PlayerMock secondVisitor = server.addPlayer();
+        final var warps = plugin.getManager().warps();
+        final String serverName = plugin.getServerName();
+        final Warp primary = warps.createWarp("dungeon", Position.at(10, 64, 10,
+                BukkitHuskHomes.Adapter.adapt(first), serverName));
+        final Warp secondEntry = warps.createWarp("dungeon-2-entry", Position.at(20, 70, 30,
+                BukkitHuskHomes.Adapter.adapt(second), serverName));
+        final Warp thirdEntry = warps.createWarp("dungeon-3-entry", Position.at(40, 76, 50,
+                BukkitHuskHomes.Adapter.adapt(third), serverName));
+        final Path config = directory.resolve("world-balance.yml");
+        Files.writeString(config, """
+                enabled: true
+                minimum_difference: 1
+                groups:
+                  dungeon: [dungeon1, dungeon2, dungeon3]
+                warp_destinations:
+                  dungeon: [missing-entry, dungeon-2-entry, dungeon-3-entry]
+                """);
+        final WorldBalance previous = plugin.getWorldBalance();
+        final Listener listener = new Listener() {};
+        plugin.setWorldBalance(YamlConfigurations.load(config, WorldBalance.class,
+                ConfigProvider.YAML_CONFIGURATION_PROPERTIES.build()));
+        try {
+            final var manager = plugin.getManager().worldBalance();
+            final BukkitUser user = plugin.getOnlineUser(player);
+            Assertions.assertSame(primary, manager.routeWarp(primary, user).orElseThrow());
+
+            player.setLocation(first.getSpawnLocation());
+            Assertions.assertSame(primary, manager.routeWarp(primary, user).orElseThrow());
+
+            firstVisitor.setLocation(first.getSpawnLocation());
+            final Warp secondRoute = manager.routeWarp(primary, user).orElseThrow();
+            Assertions.assertEquals(secondEntry.getUuid(), secondRoute.getUuid());
+            Assertions.assertEquals(20, secondRoute.getX());
+            Assertions.assertEquals(70, secondRoute.getY());
+
+            secondVisitor.setLocation(second.getSpawnLocation());
+            final Warp thirdRoute = manager.routeWarp(primary, user).orElseThrow();
+            Assertions.assertEquals(thirdEntry.getUuid(), thirdRoute.getUuid());
+            Assertions.assertEquals(50, thirdRoute.getZ());
+
+            final AtomicReference<Warp> commandDestination = new AtomicReference<>();
+            server.getPluginManager().registerEvent(TeleportEvent.class, listener, EventPriority.NORMAL,
+                    (ignored, event) -> {
+                        final TeleportEvent teleportEvent = (TeleportEvent) event;
+                        final var teleport = teleportEvent.getTeleport();
+                        if (teleport.getTeleporter().equals(user) && teleport.getTarget() instanceof Warp destination) {
+                            commandDestination.set(destination);
+                            teleportEvent.setCancelled(true);
+                        }
+                    }, plugin);
+            player.addAttachment(plugin, TimedTeleport.BYPASS_PERMISSION, true);
+            plugin.getCommand(WarpCommand.class).orElseThrow().execute(user, new String[]{"dungeon"});
+            server.getScheduler().performOneTick();
+            Assertions.assertNotNull(commandDestination.get());
+            Assertions.assertEquals(thirdEntry.getUuid(), commandDestination.get().getUuid());
+        } finally {
+            HandlerList.unregisterAll(listener);
+            plugin.setWorldBalance(previous);
+            warps.deleteWarp(primary);
+            warps.deleteWarp(secondEntry);
+            warps.deleteWarp(thirdEntry);
+        }
     }
 
     @Test

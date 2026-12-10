@@ -24,13 +24,25 @@ import net.william278.huskhomes.BukkitHuskHomes;
 import net.william278.huskhomes.PaperHuskHomes;
 import net.william278.huskhomes.config.Settings;
 import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.logging.Level;
+
 public class PaperEventListener extends BukkitEventListener implements Listener {
+
+    private boolean canvasRespawnEvents;
+    private boolean canvasTeleportEvents;
 
     public PaperEventListener(@NotNull PaperHuskHomes plugin) {
         super(plugin);
@@ -39,7 +51,55 @@ public class PaperEventListener extends BukkitEventListener implements Listener 
 
     @Override
     public void register() {
-        getPlugin().getServer().getPluginManager().registerEvents(this, getPlugin());
+        // Canvas publishes separate completion events for region-threaded respawns and teleports.
+        canvasRespawnEvents = registerCanvasEvent("PlayerPostRespawnAsyncEvent", PlayerEvent.class,
+                "getRespawnReason", this::onCanvasRespawn);
+        canvasTeleportEvents = registerCanvasEvent("EntityPostTeleportAsyncEvent", EntityEvent.class,
+                "getFrom", this::onCanvasTeleport);
+        super.register();
+    }
+
+    private <T extends Event> boolean registerCanvasEvent(@NotNull String name, @NotNull Class<T> base,
+                                                         @NotNull String accessor,
+                                                         @NotNull BiConsumer<T, Object> handler) {
+        try {
+            final Class<? extends T> type = Class.forName("io.canvasmc.canvas.event." + name,
+                    false, Player.class.getClassLoader()).asSubclass(base);
+            final var method = type.getMethod(accessor);
+            getPlugin().getServer().getPluginManager().registerEvent(type, this, EventPriority.MONITOR,
+                    (listener, event) -> {
+                        try {
+                            handler.accept(type.cast(event), method.invoke(event));
+                        } catch (ReflectiveOperationException e) {
+                            getPlugin().log(Level.WARNING, "Could not read Canvas event " + name, e);
+                        }
+                    }, getPlugin(), true);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            getPlugin().log(Level.WARNING, "Could not register Canvas event " + name, e);
+            return false;
+        }
+    }
+
+    private void onCanvasRespawn(@NotNull PlayerEvent event, @NotNull Object reason) {
+        handleRespawn(event.getPlayer(), (PlayerRespawnEvent.RespawnReason) reason);
+    }
+
+    private void onCanvasTeleport(@NotNull EntityEvent event, @NotNull Object from) {
+        if (event.getEntity() instanceof Player player && !player.hasMetadata("NPC")
+                && !Objects.equals(((Location) from).getWorld(), player.getWorld())) {
+            super.handlePlayerChangedWorld(getPlugin().getOnlineUser(player));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    @Override
+    public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
+        if (!canvasTeleportEvents) {
+            super.onPlayerChangedWorld(event);
+        }
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
@@ -65,11 +125,16 @@ public class PaperEventListener extends BukkitEventListener implements Listener 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     @Override
     public void onPlayerRespawn(PlayerRespawnEvent event) {
-        getPlugin().getOnlineUserMap().remove(event.getPlayer().getUniqueId());
-        if (event.getRespawnReason() != PlayerRespawnEvent.RespawnReason.DEATH) {
-            return;
+        if (!canvasRespawnEvents) {
+            handleRespawn(event.getPlayer(), event.getRespawnReason());
         }
-        super.handlePlayerRespawn(getPlugin().getOnlineUser(event.getPlayer()));
+    }
+
+    private void handleRespawn(@NotNull Player player, @NotNull PlayerRespawnEvent.RespawnReason reason) {
+        final var user = getPlugin().getOnlineUser(player);
+        if (reason == PlayerRespawnEvent.RespawnReason.DEATH) {
+            super.handlePlayerRespawn(user);
+        }
     }
 
     @NotNull

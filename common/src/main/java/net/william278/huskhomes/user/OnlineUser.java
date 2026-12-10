@@ -66,6 +66,11 @@ public abstract class OnlineUser extends User implements Teleportable, CommandUs
      */
     public abstract Optional<Position> getBedSpawnPosition();
 
+    @NotNull
+    public CompletableFuture<Optional<Position>> getBedSpawnPositionAsync() {
+        return CompletableFuture.completedFuture(getBedSpawnPosition());
+    }
+
     /**
      * Returns the health of this player.
      *

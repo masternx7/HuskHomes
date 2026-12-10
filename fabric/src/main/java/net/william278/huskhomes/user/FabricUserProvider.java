@@ -53,32 +53,14 @@ public interface FabricUserProvider extends UserProvider {
         if (player == null) {
             throw new IllegalArgumentException("Player is not online");
         }
-        FabricUser user = (FabricUser) getOnlineUserMap().get(
-                //#if MC>=260000
-                player.getUUID()
-                //#else
-                //$$ player.getUuid()
-                //#endif
-        );
-        if (user == null || user.getPlayer().isRemoved() ||
-                //#if MC>=260000
-                user.getPlayer().hasDisconnected()
-                //#else
-                //$$ user.getPlayer().isDisconnected()
-                //#endif
-        ) {
-            user = FabricUser.adapt(player, getPlugin());
-            getOnlineUserMap().put(
-                    //#if MC>=260000
-                    player.getUUID(),
-                    //#else
-                    //$$ player.getUuid(),
-                    //#endif
-                    user
-            );
-            return user;
-        }
-        return user;
+        //#if MC>=260000
+        final UUID uuid = player.getUUID();
+        //#else
+        //$$ final UUID uuid = player.getUuid();
+        //#endif
+        return (FabricUser) getOnlineUserMap().compute(uuid, (key, current) ->
+                current instanceof FabricUser user && user.getPlayer() == player
+                        ? user : FabricUser.adapt(player, getPlugin()));
     }
 
     @NotNull

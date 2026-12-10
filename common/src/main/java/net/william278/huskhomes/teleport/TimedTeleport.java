@@ -84,7 +84,9 @@ public class TimedTeleport extends Teleport implements Runnable, Completable {
     // Execute the warmup, fire the event, then execute the teleport if warmup completes normally
     private void process() {
         plugin.fireEvent(plugin.getTeleportWarmupEvent(this, timeLeft), (event) -> {
-            plugin.getCurrentlyOnWarmup().add(teleporter.getUuid());
+            if (!teleporter.isValid() || !plugin.getCurrentlyOnWarmup().add(teleporter.getUuid())) {
+                return;
+            }
             plugin.getWarmupDamagedUsers().remove(teleporter.getUuid());
             plugin.getLocales().getLocale("teleporting_warmup_start", Integer.toString(timeLeft))
                     .ifPresent(teleporter::sendMessage);
@@ -97,37 +99,32 @@ public class TimedTeleport extends Teleport implements Runnable, Completable {
 
     @Override
     public void run() {
-        // Cancel if they move or take damage during warmup (including on the final second)
-        if (shouldCancelWarmup()) {
-            finishWarmup();
-            return;
-        }
-
-        // Display a countdown action bar message
-        if (timeLeft > 0) {
-            plugin.getSettings().getGeneral().getSoundEffects().get(Settings.SoundEffectAction.TELEPORTATION_WARMUP)
-                    .ifPresent(teleporter::playSound);
-            plugin.getLocales().getLocale("teleporting_action_bar_warmup", Integer.toString(timeLeft))
-                    .ifPresent(this::sendStatusMessage);
-
-            // Decrement the countdown timer (warmup completes when timeLeft reaches 0 on a subsequent tick)
-            timeLeft--;
-            return;
-        } else {
-            plugin.getLocales().getLocale("teleporting_action_bar_processing")
-                    .ifPresent(this::sendStatusMessage);
-
-            try {
-                super.execute();
-            } catch (TeleportationException e) {
-                e.displayMessage(teleporter);
-                finishWarmup();
+        boolean countingDown = false;
+        try {
+            if (plugin.getOnlineUserMap().get(teleporter.getUuid()) != teleporter
+                    || !teleporter.isValid() || shouldCancelWarmup()) {
                 return;
             }
-        }
 
-        // Teleport completed
-        finishWarmup();
+            if (timeLeft > 0) {
+                plugin.getSettings().getGeneral().getSoundEffects().get(Settings.SoundEffectAction.TELEPORTATION_WARMUP)
+                        .ifPresent(teleporter::playSound);
+                plugin.getLocales().getLocale("teleporting_action_bar_warmup", Integer.toString(timeLeft))
+                        .ifPresent(this::sendStatusMessage);
+                timeLeft--;
+                countingDown = true;
+                return;
+            }
+            plugin.getLocales().getLocale("teleporting_action_bar_processing")
+                    .ifPresent(this::sendStatusMessage);
+            super.execute();
+        } catch (TeleportationException e) {
+            e.displayMessage(teleporter);
+        } finally {
+            if (!countingDown) {
+                finishWarmup();
+            }
+        }
     }
 
     private void finishWarmup() {
