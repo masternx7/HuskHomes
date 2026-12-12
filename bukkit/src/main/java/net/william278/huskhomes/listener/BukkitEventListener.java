@@ -21,6 +21,8 @@ package net.william278.huskhomes.listener;
 
 import net.william278.huskhomes.BukkitHuskHomes;
 import net.william278.huskhomes.config.Settings;
+import net.william278.huskhomes.config.Spawn;
+import net.william278.huskhomes.user.User;
 import org.bukkit.Location;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.block.data.type.RespawnAnchor;
@@ -32,6 +34,10 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.*;
 import org.jetbrains.annotations.NotNull;
+import org.spigotmc.event.player.PlayerSpawnLocationEvent;
+
+import java.util.Optional;
+import java.util.UUID;
 
 public class BukkitEventListener extends EventListener implements Listener {
 
@@ -44,11 +50,43 @@ public class BukkitEventListener extends EventListener implements Listener {
     @Override
     public void register() {
         getPlugin().getServer().getPluginManager().registerEvents(this, getPlugin());
+        registerInitialSpawnEvent();
+    }
+
+    protected void registerInitialSpawnEvent() {
+        getPlugin().getServer().getPluginManager().registerEvent(
+                PlayerSpawnLocationEvent.class, this, EventPriority.HIGHEST, (listener, event) -> {
+                    if (event instanceof PlayerSpawnLocationEvent spawnEvent) {
+                        final Player player = spawnEvent.getPlayer();
+                        if (!player.hasPlayedBefore()) {
+                            getBedrockJoinSpawn(player.getUniqueId()).ifPresent(spawnEvent::setSpawnLocation);
+                        }
+                    }
+                }, getPlugin());
+    }
+
+    protected final Optional<Location> getBedrockJoinSpawn(@NotNull UUID uuid) {
+        if (!User.isBedrockPlayer(uuid)) {
+            return Optional.empty();
+        }
+        return getPlugin().getFirstSpawnPe().flatMap(this::getLoadedSpawn)
+                .or(() -> getPlugin().getServerSpawnPe().flatMap(this::getLoadedSpawn));
+    }
+
+    private Optional<Location> getLoadedSpawn(@NotNull Spawn spawn) {
+        final Location location = BukkitHuskHomes.Adapter.adapt(spawn.getPosition(getPlugin().getServerName()));
+        return location.isWorldLoaded() ? Optional.of(location) : Optional.empty();
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerJoin(PlayerJoinEvent event) {
-        super.handlePlayerJoin(getPlugin().getOnlineUser(event.getPlayer()));
+        final Player player = event.getPlayer();
+        final Location joinedAt = player.getLocation();
+        final boolean atBedrockJoinSpawn = getBedrockJoinSpawn(player.getUniqueId())
+                .filter(spawn -> player.getWorld().equals(spawn.getWorld()))
+                .filter(spawn -> spawn.distanceSquared(joinedAt) == 0)
+                .isPresent();
+        super.handlePlayerJoin(getPlugin().getOnlineUser(player), atBedrockJoinSpawn);
     }
 
     @EventHandler(priority = EventPriority.NORMAL)

@@ -20,6 +20,7 @@
 package net.william278.huskhomes.listener;
 
 import com.destroystokyo.paper.event.player.PlayerSetSpawnEvent;
+import com.destroystokyo.paper.profile.PlayerProfile;
 import net.william278.huskhomes.BukkitHuskHomes;
 import net.william278.huskhomes.PaperHuskHomes;
 import net.william278.huskhomes.config.Settings;
@@ -57,6 +58,42 @@ public class PaperEventListener extends BukkitEventListener implements Listener 
         canvasTeleportEvents = registerCanvasEvent("EntityPostTeleportAsyncEvent", EntityEvent.class,
                 "getFrom", this::onCanvasTeleport);
         super.register();
+    }
+
+    @Override
+    protected void registerInitialSpawnEvent() {
+        // Older Paper versions only expose the Spigot event.
+        try {
+            final Class<? extends Event> type = Class.forName(
+                    "io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent",
+                    false, Player.class.getClassLoader()).asSubclass(Event.class);
+            final var isNewPlayer = type.getMethod("isNewPlayer");
+            final var getConnection = type.getMethod("getConnection");
+            final var getProfile = getConnection.getReturnType().getMethod("getProfile");
+            final var setSpawnLocation = type.getMethod("setSpawnLocation", Location.class);
+            getPlugin().getServer().getPluginManager().registerEvent(type, this, EventPriority.HIGHEST,
+                    (listener, event) -> {
+                        try {
+                            if (!(boolean) isNewPlayer.invoke(event)) {
+                                return;
+                            }
+                            final var profile = (PlayerProfile) getProfile.invoke(getConnection.invoke(event));
+                            if (profile.getId() != null) {
+                                final var spawn = getBedrockJoinSpawn(profile.getId());
+                                if (spawn.isPresent()) {
+                                    setSpawnLocation.invoke(event, spawn.get());
+                                }
+                            }
+                        } catch (ReflectiveOperationException e) {
+                            getPlugin().log(Level.WARNING, "Could not set the Bedrock initial spawn", e);
+                        }
+                    }, getPlugin());
+        } catch (ClassNotFoundException e) {
+            super.registerInitialSpawnEvent();
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            getPlugin().log(Level.WARNING, "Could not register the Paper initial spawn event", e);
+            super.registerInitialSpawnEvent();
+        }
     }
 
     private <T extends Event> boolean registerCanvasEvent(@NotNull String name, @NotNull Class<T> base,

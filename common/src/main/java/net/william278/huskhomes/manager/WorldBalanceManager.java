@@ -55,7 +55,7 @@ public class WorldBalanceManager {
      */
     public Optional<Warp> routeWarp(@NotNull Warp primary, @NotNull OnlineUser user) {
         final WorldBalance settings = plugin.getWorldBalance();
-        if (!settings.isEnabled() || !primary.getServer().equals(plugin.getServerName())) {
+        if (!settings.isEnabled() || user.isOperator() || !primary.getServer().equals(plugin.getServerName())) {
             return Optional.empty();
         }
 
@@ -104,7 +104,7 @@ public class WorldBalanceManager {
      */
     public void balance(@NotNull OnlineUser user) {
         final WorldBalance settings = plugin.getWorldBalance();
-        if (!settings.isEnabled() || settings.getGroups().isEmpty()
+        if (!settings.isEnabled() || user.isOperator() || settings.getGroups().isEmpty()
                 || plugin.getOnlineUserMap().get(user.getUuid()) != user || !user.isValid()
                 || isBalancing(user.getUuid())) {
             return;

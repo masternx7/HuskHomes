@@ -120,11 +120,11 @@ public class BukkitHuskHomes extends JavaPlugin implements HuskHomes, BukkitTask
     @Setter
     private Spawn serverSpawn;
     @Setter
-    private Spawn serverSpawnPe;
+    private volatile Spawn serverSpawnPe;
     @Setter
     private Spawn firstSpawn;
     @Setter
-    private Spawn firstSpawnPe;
+    private volatile Spawn firstSpawnPe;
     @Setter
     private UnsafeBlocks unsafeBlocks;
     @Setter

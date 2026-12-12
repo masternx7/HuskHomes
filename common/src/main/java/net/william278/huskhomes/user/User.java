@@ -61,7 +61,11 @@ public class User implements Comparable<User> {
      * @return {@code true} if this user is a Floodgate/Geyser (Bedrock) player
      */
     public boolean isBedrockPlayer() {
-        return getUuid().toString().startsWith("00000000-0000-0000-");
+        return isBedrockPlayer(getUuid());
+    }
+
+    public static boolean isBedrockPlayer(@NotNull UUID uuid) {
+        return uuid.getMostSignificantBits() == 0L;
     }
 
     @Override

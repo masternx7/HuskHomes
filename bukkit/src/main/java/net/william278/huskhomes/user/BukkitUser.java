@@ -94,6 +94,11 @@ public class BukkitUser extends OnlineUser {
     }
 
     @Override
+    public boolean isOperator() {
+        return bukkitPlayer.isOp();
+    }
+
+    @Override
     public boolean hasPermission(@NotNull String node) {
         if (!node.startsWith("huskhomes.command.") || node.equals("huskhomes.command.back.previous")) {
             return bukkitPlayer.hasPermission(node);

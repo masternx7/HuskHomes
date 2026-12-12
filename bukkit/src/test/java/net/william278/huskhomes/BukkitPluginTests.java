@@ -30,6 +30,7 @@ import net.william278.huskhomes.command.Command;
 import net.william278.huskhomes.command.HuskHomesCommand;
 import net.william278.huskhomes.command.WarpCommand;
 import net.william278.huskhomes.config.ConfigProvider;
+import net.william278.huskhomes.config.Spawn;
 import net.william278.huskhomes.config.WorldBalance;
 import net.william278.huskhomes.event.TeleportEvent;
 import net.william278.huskhomes.position.*;
@@ -51,6 +52,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.spigotmc.event.player.PlayerSpawnLocationEvent;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,6 +61,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
@@ -109,6 +112,47 @@ public class BukkitPluginTests {
             Assertions.assertNotNull(plugin.getConfig());
         }
 
+    }
+
+    @Test
+    void selectsTheBedrockSpawnBeforeTheFirstJoin() {
+        final var javaSpawn = new org.bukkit.Location(server.getWorld("world"), 0.5, 70, 0.5);
+        final var bedrockSpawn = new org.bukkit.Location(server.getWorld("world"), 120.5, 70, 40.5);
+        final var bedrockFirstSpawn = new org.bukkit.Location(server.getWorld("world"), 160.5, 71, 40.5);
+        final var bedrockPlayer = new PlayerMock(server, "Bedrock", new UUID(0, 42));
+        final var javaPlayer = new PlayerMock(server, "Java");
+        final var returningBedrockPlayer = new PlayerMock(server, "ReturningBedrock", new UUID(0, 43)) {
+            @Override
+            public boolean hasPlayedBefore() {
+                return true;
+            }
+        };
+        final Spawn previousSpawn = plugin.getServerSpawnPe().orElse(null);
+        final Spawn previousFirstSpawn = plugin.getFirstSpawnPe().orElse(null);
+        try {
+            plugin.setServerSpawnPe(new Spawn(BukkitHuskHomes.Adapter.adapt(bedrockSpawn)));
+            plugin.setFirstSpawnPe((Spawn) null);
+
+            final var fallbackEvent = new PlayerSpawnLocationEvent(bedrockPlayer, javaSpawn);
+            server.getPluginManager().callEvent(fallbackEvent);
+            Assertions.assertEquals(bedrockSpawn, fallbackEvent.getSpawnLocation());
+
+            plugin.setFirstSpawnPe(new Spawn(BukkitHuskHomes.Adapter.adapt(bedrockFirstSpawn)));
+            final var firstJoinEvent = new PlayerSpawnLocationEvent(bedrockPlayer, javaSpawn);
+            server.getPluginManager().callEvent(firstJoinEvent);
+            Assertions.assertEquals(bedrockFirstSpawn, firstJoinEvent.getSpawnLocation());
+
+            final var javaEvent = new PlayerSpawnLocationEvent(javaPlayer, javaSpawn);
+            server.getPluginManager().callEvent(javaEvent);
+            Assertions.assertEquals(javaSpawn, javaEvent.getSpawnLocation());
+
+            final var returningEvent = new PlayerSpawnLocationEvent(returningBedrockPlayer, javaSpawn);
+            server.getPluginManager().callEvent(returningEvent);
+            Assertions.assertEquals(javaSpawn, returningEvent.getSpawnLocation());
+        } finally {
+            plugin.setServerSpawnPe(previousSpawn);
+            plugin.setFirstSpawnPe(previousFirstSpawn);
+        }
     }
 
     @Test
@@ -243,7 +287,20 @@ public class BukkitPluginTests {
             server.getScheduler().performOneTick();
             Assertions.assertNotNull(commandDestination.get());
             Assertions.assertEquals(thirdEntry.getUuid(), commandDestination.get().getUuid());
+
+            player.setOp(true);
+            Assertions.assertTrue(manager.routeWarp(primary, user).isEmpty());
+            commandDestination.set(null);
+            plugin.getCommand(WarpCommand.class).orElseThrow().execute(user, new String[]{"dungeon"});
+            server.getScheduler().performOneTick();
+            Assertions.assertNotNull(commandDestination.get());
+            Assertions.assertEquals(primary.getUuid(), commandDestination.get().getUuid());
+
+            manager.balance(user);
+            Assertions.assertFalse(manager.isBalancing(user.getUuid()));
+            Assertions.assertEquals(first, player.getWorld());
         } finally {
+            player.setOp(false);
             HandlerList.unregisterAll(listener);
             plugin.setWorldBalance(previous);
             warps.deleteWarp(primary);

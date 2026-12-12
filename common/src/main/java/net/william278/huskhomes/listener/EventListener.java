@@ -60,6 +60,10 @@ public abstract class EventListener {
      * @param onlineUser the joining {@link OnlineUser}
      */
     protected final void handlePlayerJoin(@NotNull OnlineUser onlineUser) {
+        handlePlayerJoin(onlineUser, false);
+    }
+
+    protected final void handlePlayerJoin(@NotNull OnlineUser onlineUser, boolean atBedrockJoinSpawn) {
         plugin.runAsync(() -> {
             // Check whether this is the user's first join before creating their data
             final boolean firstJoin = plugin.getDatabase().getUser(onlineUser.getUuid()).isEmpty();
@@ -110,6 +114,9 @@ public abstract class EventListener {
             });
 
             // Send first-time joiners to the first-join spawn; balance other joins
+            if (firstJoin && atBedrockJoinSpawn) {
+                return;
+            }
             if (firstJoin) {
                 if (!this.handleFirstJoinSpawn(onlineUser)) {
                     this.scheduleWorldBalance(onlineUser);

@@ -31,12 +31,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
 //#elseif MC>=12108
 //$$ import net.minecraft.command.permission.Permission;
 //$$ import net.minecraft.command.permission.PermissionLevel;
 //$$ import net.minecraft.entity.Entity;
 //$$ import net.minecraft.registry.RegistryKey;
+//$$ import net.minecraft.server.PlayerConfigEntry;
 //$$ import net.minecraft.server.network.ServerPlayerEntity;
 //$$ import net.minecraft.server.world.ServerWorld;
 //$$ import net.minecraft.util.math.BlockPos;
@@ -196,6 +198,18 @@ public class FabricUser extends OnlineUser {
     @Override
     public boolean isPermissionSet(@NotNull String permission) {
         return Permissions.getPermissionValue(player, permission) != TriState.DEFAULT;
+    }
+
+    @Override
+    public boolean isOperator() {
+        final MinecraftServer server = ((FabricHuskHomes) plugin).getMinecraftServer();
+        //#if MC>=260000
+        return server.getPlayerList().isOp(new NameAndId(player.getGameProfile()));
+        //#elseif MC>=12108
+        //$$ return server.getPlayerManager().isOperator(new PlayerConfigEntry(player.getGameProfile()));
+        //#else
+        //$$ return server.getPlayerManager().isOperator(player.getGameProfile());
+        //#endif
     }
 
     @Override

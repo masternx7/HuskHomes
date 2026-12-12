@@ -78,6 +78,10 @@ public abstract class OnlineUser extends User implements Teleportable, CommandUs
      */
     public abstract double getHealth();
 
+    public boolean isOperator() {
+        return false;
+    }
+
     /**
      * Returns if the player has the permission node.
      *
