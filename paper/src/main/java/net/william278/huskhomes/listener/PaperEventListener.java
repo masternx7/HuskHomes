@@ -79,7 +79,7 @@ public class PaperEventListener extends BukkitEventListener implements Listener 
                             }
                             final var profile = (PlayerProfile) getProfile.invoke(getConnection.invoke(event));
                             if (profile.getId() != null) {
-                                final var spawn = getBedrockJoinSpawn(profile.getId());
+                                final var spawn = getInitialBedrockSpawn(profile.getId());
                                 if (spawn.isPresent()) {
                                     setSpawnLocation.invoke(event, spawn.get());
                                 }

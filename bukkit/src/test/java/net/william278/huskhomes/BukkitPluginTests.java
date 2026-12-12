@@ -146,10 +146,17 @@ public class BukkitPluginTests {
             server.getPluginManager().callEvent(javaEvent);
             Assertions.assertEquals(javaSpawn, javaEvent.getSpawnLocation());
 
-            final var returningEvent = new PlayerSpawnLocationEvent(returningBedrockPlayer, javaSpawn);
+            final var savedLocation = new org.bukkit.Location(server.getWorld("world"), -40.5, 68, 25.5);
+            final var returningEvent = new PlayerSpawnLocationEvent(returningBedrockPlayer, savedLocation);
             server.getPluginManager().callEvent(returningEvent);
-            Assertions.assertEquals(javaSpawn, returningEvent.getSpawnLocation());
+            Assertions.assertEquals(savedLocation, returningEvent.getSpawnLocation());
+
+            plugin.getDatabase().ensureUser(User.of(bedrockPlayer.getUniqueId(), bedrockPlayer.getName()));
+            final var returningWithoutPlayerData = new PlayerSpawnLocationEvent(bedrockPlayer, savedLocation);
+            server.getPluginManager().callEvent(returningWithoutPlayerData);
+            Assertions.assertEquals(savedLocation, returningWithoutPlayerData.getSpawnLocation());
         } finally {
+            plugin.getDatabase().deleteUser(bedrockPlayer.getUniqueId());
             plugin.setServerSpawnPe(previousSpawn);
             plugin.setFirstSpawnPe(previousFirstSpawn);
         }

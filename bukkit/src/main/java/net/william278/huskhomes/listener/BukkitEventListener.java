@@ -59,13 +59,17 @@ public class BukkitEventListener extends EventListener implements Listener {
                     if (event instanceof PlayerSpawnLocationEvent spawnEvent) {
                         final Player player = spawnEvent.getPlayer();
                         if (!player.hasPlayedBefore()) {
-                            getBedrockJoinSpawn(player.getUniqueId()).ifPresent(spawnEvent::setSpawnLocation);
+                            getInitialBedrockSpawn(player.getUniqueId()).ifPresent(spawnEvent::setSpawnLocation);
                         }
                     }
                 }, getPlugin());
     }
 
-    protected final Optional<Location> getBedrockJoinSpawn(@NotNull UUID uuid) {
+    protected final Optional<Location> getInitialBedrockSpawn(@NotNull UUID uuid) {
+        return getBedrockJoinSpawn(uuid).filter(spawn -> getPlugin().getDatabase().getUser(uuid).isEmpty());
+    }
+
+    private Optional<Location> getBedrockJoinSpawn(@NotNull UUID uuid) {
         if (!User.isBedrockPlayer(uuid)) {
             return Optional.empty();
         }
@@ -81,12 +85,14 @@ public class BukkitEventListener extends EventListener implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerJoin(PlayerJoinEvent event) {
         final Player player = event.getPlayer();
+        final var user = getPlugin().getOnlineUser(player);
+        final boolean firstJoinEligible = !user.isBedrockPlayer() || !player.hasPlayedBefore();
         final Location joinedAt = player.getLocation();
-        final boolean atBedrockJoinSpawn = getBedrockJoinSpawn(player.getUniqueId())
+        final boolean atBedrockJoinSpawn = firstJoinEligible && getBedrockJoinSpawn(user.getUuid())
                 .filter(spawn -> player.getWorld().equals(spawn.getWorld()))
                 .filter(spawn -> spawn.distanceSquared(joinedAt) == 0)
                 .isPresent();
-        super.handlePlayerJoin(getPlugin().getOnlineUser(player), atBedrockJoinSpawn);
+        super.handlePlayerJoin(user, firstJoinEligible, atBedrockJoinSpawn);
     }
 
     @EventHandler(priority = EventPriority.NORMAL)

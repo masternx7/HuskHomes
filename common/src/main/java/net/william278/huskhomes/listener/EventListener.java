@@ -60,13 +60,15 @@ public abstract class EventListener {
      * @param onlineUser the joining {@link OnlineUser}
      */
     protected final void handlePlayerJoin(@NotNull OnlineUser onlineUser) {
-        handlePlayerJoin(onlineUser, false);
+        handlePlayerJoin(onlineUser, true, false);
     }
 
-    protected final void handlePlayerJoin(@NotNull OnlineUser onlineUser, boolean atBedrockJoinSpawn) {
+    protected final void handlePlayerJoin(@NotNull OnlineUser onlineUser, boolean firstJoinEligible,
+                                          boolean atBedrockJoinSpawn) {
         plugin.runAsync(() -> {
             // Check whether this is the user's first join before creating their data
-            final boolean firstJoin = plugin.getDatabase().getUser(onlineUser.getUuid()).isEmpty();
+            final boolean firstJoin = firstJoinEligible
+                    && plugin.getDatabase().getUser(onlineUser.getUuid()).isEmpty();
 
             // Ensure the user is in the database
             plugin.getDatabase().ensureUser(onlineUser);
@@ -114,16 +116,10 @@ public abstract class EventListener {
             });
 
             // Send first-time joiners to the first-join spawn; balance other joins
-            if (firstJoin && atBedrockJoinSpawn) {
+            if (firstJoin && (atBedrockJoinSpawn || this.handleFirstJoinSpawn(onlineUser))) {
                 return;
             }
-            if (firstJoin) {
-                if (!this.handleFirstJoinSpawn(onlineUser)) {
-                    this.scheduleWorldBalance(onlineUser);
-                }
-            } else {
-                this.scheduleWorldBalance(onlineUser);
-            }
+            this.scheduleWorldBalance(onlineUser);
         });
     }
 
@@ -141,11 +137,15 @@ public abstract class EventListener {
 
         // Don't let the world balancer override the first-join spawn
         plugin.getManager().worldBalance().suppressNextChange(onlineUser);
-        plugin.runSyncDelayed(() -> Teleport.builder(plugin)
-                .teleporter(onlineUser)
-                .target(spawn.get())
-                .updateLastPosition(false)
-                .buildAndComplete(false), onlineUser, 40L);
+        plugin.runSyncDelayed(() -> {
+            if (plugin.getOnlineUserMap().get(onlineUser.getUuid()) == onlineUser) {
+                Teleport.builder(plugin)
+                        .teleporter(onlineUser)
+                        .target(spawn.get())
+                        .updateLastPosition(false)
+                        .buildAndComplete(false);
+            }
+        }, onlineUser, 40L);
         return true;
     }
 
