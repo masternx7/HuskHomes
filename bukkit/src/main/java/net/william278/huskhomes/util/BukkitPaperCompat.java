@@ -75,16 +75,31 @@ public final class BukkitPaperCompat {
         }
     }
 
+    // Retained for binary compatibility with callers of the previous helper.
+    @Deprecated
     public static void teleportAsync(@NotNull Player player, @NotNull org.bukkit.Location location) {
+        teleportAsync(player, location, false);
+    }
+
+    @NotNull
+    @SuppressWarnings("unchecked")
+    public static CompletableFuture<Boolean> teleportAsync(@NotNull Player player,
+                                                           @NotNull org.bukkit.Location location,
+                                                           boolean requireAsync) {
         if (TELEPORT_ASYNC != null) {
             try {
-                TELEPORT_ASYNC.invoke(player, location, PlayerTeleportEvent.TeleportCause.PLUGIN);
-                return;
+                return (CompletableFuture<Boolean>) TELEPORT_ASYNC.invoke(
+                        player, location, PlayerTeleportEvent.TeleportCause.PLUGIN);
             } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Failed to invoke teleportAsync", e);
+                return CompletableFuture.failedFuture(e);
             }
         }
-        player.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN);
+        // Folia must never fall back to a synchronous cross-region/world teleport.
+        if (requireAsync) {
+            return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                    "This region-threaded server does not expose teleportAsync"));
+        }
+        return CompletableFuture.completedFuture(player.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN));
     }
 
     @NotNull

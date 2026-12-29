@@ -193,6 +193,32 @@ public abstract class OnlineUser extends User implements Teleportable, CommandUs
     public abstract void teleportLocally(@NotNull Location location, boolean async) throws TeleportationException;
 
     /**
+     * Start a local teleport and report its result without blocking a server thread.
+     * Platforms with asynchronous teleportation should override this method.
+     */
+    @NotNull
+    public CompletableFuture<Boolean> teleportLocallyAsync(@NotNull Location location, boolean async)
+            throws TeleportationException {
+        teleportLocally(location, async);
+        return CompletableFuture.completedFuture(true);
+    }
+
+    /**
+     * Run pre-teleport bookkeeping after accepting the request but before submitting the move.
+     */
+    @NotNull
+    public CompletableFuture<Boolean> teleportLocallyAsync(@NotNull Location location, boolean async,
+                                                            @NotNull Runnable beforeTeleport)
+            throws TeleportationException {
+        beforeTeleport.run();
+        return teleportLocallyAsync(location, async);
+    }
+
+    public boolean isTeleporting() {
+        return false;
+    }
+
+    /**
      * Send a plugin message to the user on the bungee channel.
      *
      * @param message byte array of message data

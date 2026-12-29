@@ -35,6 +35,7 @@ import net.william278.huskhomes.config.WorldBalance;
 import net.william278.huskhomes.event.TeleportEvent;
 import net.william278.huskhomes.position.*;
 import net.william278.huskhomes.teleport.TimedTeleport;
+import net.william278.huskhomes.teleport.TeleportationException;
 import net.william278.huskhomes.user.BukkitUser;
 import net.william278.huskhomes.user.ConsoleUser;
 import net.william278.huskhomes.user.OnlineUser;
@@ -45,6 +46,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -62,6 +64,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
@@ -229,6 +232,79 @@ public class BukkitPluginTests {
         Assertions.assertSame(user, plugin.getOnlineUserExact(player.getName()).orElseThrow());
         Assertions.assertTrue(plugin.getUserList().contains(user));
         Assertions.assertTrue(user.isValid());
+    }
+
+    @Test
+    void localAsyncTeleportRemainsPendingUntilServerFutureCompletes() {
+        final var upstream = new CompletableFuture<Boolean>();
+        final var submitted = new AtomicReference<org.bukkit.Location>();
+        final PlayerMock player = new PlayerMock(server, "TeleportAsync") {
+            public CompletableFuture<Boolean> teleportAsync(org.bukkit.Location location,
+                                                              PlayerTeleportEvent.TeleportCause cause) {
+                submitted.set(location);
+                return upstream;
+            }
+        };
+        server.addPlayer(player);
+        final BukkitUser user = plugin.getOnlineUser(player);
+        final var world = server.addSimpleWorld("teleport-async-test");
+        final Position target = Position.at(12.5, 72, 14.5, BukkitHuskHomes.Adapter.adapt(world),
+                plugin.getServerName());
+
+        final var result = user.teleportLocallyAsync(target, true);
+        server.getScheduler().performTicks(3);
+        Assertions.assertNotNull(submitted.get());
+        Assertions.assertTrue(user.isTeleporting());
+        Assertions.assertFalse(result.isDone());
+        Assertions.assertThrows(TeleportationException.class, () ->
+                user.teleportLocallyAsync(target, true, () -> Assertions.fail("Duplicate was accepted")));
+
+        upstream.complete(false);
+        Assertions.assertTrue(result.isDone());
+        Assertions.assertFalse(result.join());
+        Assertions.assertFalse(user.isTeleporting());
+    }
+
+    @Test
+    void localTeleportWaitsForTheResultAndRejectsOverlappingRequests() {
+        final PlayerMock player = server.addPlayer();
+        final BukkitUser user = plugin.getOnlineUser(player);
+        final var world = server.addSimpleWorld("teleport-result-test");
+        final Position target = Position.at(12.5, 72, 14.5, BukkitHuskHomes.Adapter.adapt(world),
+                plugin.getServerName());
+
+        final var result = user.teleportLocallyAsync(target, false);
+        Assertions.assertTrue(user.isTeleporting());
+        Assertions.assertFalse(result.isDone());
+        final var busy = Assertions.assertThrows(TeleportationException.class,
+                () -> user.teleportLocallyAsync(target, false));
+        Assertions.assertEquals(TeleportationException.Type.ALREADY_WARMING_UP, busy.getType());
+
+        server.getScheduler().performTicks(3);
+        Assertions.assertTrue(result.isDone());
+        Assertions.assertTrue(result.join());
+        Assertions.assertEquals(world, player.getWorld());
+        Assertions.assertFalse(user.isTeleporting());
+
+        final Listener listener = new Listener() {};
+        server.getPluginManager().registerEvent(PlayerTeleportEvent.class, listener, EventPriority.NORMAL,
+                (ignored, event) -> {
+                    final PlayerTeleportEvent teleport = (PlayerTeleportEvent) event;
+                    if (teleport.getPlayer().equals(player)) {
+                        teleport.setCancelled(true);
+                    }
+                }, plugin);
+        try {
+            final var cancelled = user.teleportLocallyAsync(Position.at(0.5, 72, 0.5,
+                    BukkitHuskHomes.Adapter.adapt(server.getWorld("world")), plugin.getServerName()), false);
+            server.getScheduler().performTicks(3);
+            Assertions.assertTrue(cancelled.isDone());
+            Assertions.assertFalse(cancelled.join());
+            Assertions.assertFalse(user.isTeleporting());
+            Assertions.assertEquals(world, player.getWorld());
+        } finally {
+            HandlerList.unregisterAll(listener);
+        }
     }
 
     @Test

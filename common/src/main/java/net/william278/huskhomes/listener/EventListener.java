@@ -230,16 +230,14 @@ public abstract class EventListener {
             }
 
             try {
-                teleporter.teleportLocally(
+                teleport.handleLocalTeleportResult(teleporter, teleporter.teleportLocallyAsync(
                         (Position) teleport.getTarget(),
                         plugin.getSettings().getGeneral().isTeleportAsync()
-                );
+                ));
             } catch (TeleportationException e) {
-                e.displayMessage(teleporter);
+                e.displayMessage(teleporter, teleporter.getName());
             }
             plugin.getDatabase().clearCurrentTeleport(teleporter);
-            teleport.displayTeleportingComplete(teleporter);
-            teleporter.handleInvulnerability();
         });
     }
 

@@ -39,6 +39,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 /**
@@ -49,6 +51,7 @@ public class BukkitUser extends OnlineUser {
     private static final String VANISHED_META_KEY = "vanished";
     private final NamespacedKey INVULNERABLE_KEY = new NamespacedKey((BukkitHuskHomes) plugin, "invulnerable");
     private final Player bukkitPlayer;
+    private final AtomicReference<CompletableFuture<Boolean>> pendingTeleport = new AtomicReference<>();
 
     private BukkitUser(@NotNull Player bukkitPlayer, @NotNull BukkitHuskHomes plugin) {
         super(bukkitPlayer.getUniqueId(), bukkitPlayer.getName(), plugin);
@@ -162,6 +165,30 @@ public class BukkitUser extends OnlineUser {
 
     @Override
     public void teleportLocally(@NotNull Location target, boolean async) throws TeleportationException {
+        teleportLocallyAsync(target, async).whenComplete((success, error) -> {
+            if (error != null) {
+                plugin.log(Level.WARNING, "Teleport failed for " + getName(), error);
+            }
+        });
+    }
+
+    @Override
+    public boolean isTeleporting() {
+        return pendingTeleport.get() != null;
+    }
+
+    @Override
+    @NotNull
+    public CompletableFuture<Boolean> teleportLocallyAsync(@NotNull Location target, boolean async)
+            throws TeleportationException {
+        return teleportLocallyAsync(target, async, () -> {});
+    }
+
+    @Override
+    @NotNull
+    public CompletableFuture<Boolean> teleportLocallyAsync(@NotNull Location target, boolean async,
+                                                            @NotNull Runnable beforeTeleport)
+            throws TeleportationException {
         // Ensure the location is valid (world exists, coordinates are within the world border)
         final org.bukkit.Location location = BukkitHuskHomes.Adapter.adapt(target);
         if (location.getWorld() == null) {
@@ -171,16 +198,79 @@ public class BukkitUser extends OnlineUser {
             throw new TeleportationException(TeleportationException.Type.ILLEGAL_TARGET_COORDINATES, plugin);
         }
 
-        plugin.runSync(() -> {
-            bukkitPlayer.leaveVehicle();
-            bukkitPlayer.eject();
-            bukkitPlayer.setFallDistance(0f);
-            if (async || ((BukkitHuskHomes) plugin).getScheduler().isUsingFolia()) {
-                BukkitPaperCompat.teleportAsync(bukkitPlayer, location);
-                return;
+        final CompletableFuture<Boolean> result = new CompletableFuture<>();
+        if (!pendingTeleport.compareAndSet(null, result)) {
+            throw new TeleportationException(TeleportationException.Type.ALREADY_WARMING_UP, plugin);
+        }
+
+        try {
+            beforeTeleport.run();
+        } catch (RuntimeException e) {
+            finishTeleport(result, false, e);
+            throw e;
+        }
+
+        final BukkitHuskHomes bukkitPlugin = (BukkitHuskHomes) plugin;
+        final Runnable retired = () -> finishTeleport(result, false, null);
+        try {
+            final boolean folia = bukkitPlugin.getScheduler().isUsingFolia();
+            final var scheduler = bukkitPlugin.getUserSyncScheduler(this);
+            scheduler.run(() -> {
+                if (!bukkitPlayer.isOnline() || !isValid()) {
+                    retired.run();
+                    return;
+                }
+                try {
+                    if (bukkitPlayer.isInsideVehicle()) {
+                        bukkitPlayer.leaveVehicle();
+                    }
+                    if (!bukkitPlayer.isEmpty()) {
+                        bukkitPlayer.eject();
+                    }
+                    bukkitPlayer.setFallDistance(0f);
+                    final CompletableFuture<Boolean> teleport = async || folia
+                            ? BukkitPaperCompat.teleportAsync(bukkitPlayer, location, folia)
+                            : CompletableFuture.completedFuture(
+                                    bukkitPlayer.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN));
+                    teleport.whenComplete((success, error) -> {
+                        if (error != null || !Boolean.TRUE.equals(success)) {
+                            finishTeleport(result, false, error);
+                            return;
+                        }
+                        // The server has confirmed the move. Callers schedule any player-side
+                        // completion effects on the destination entity scheduler.
+                        finishTeleport(result, true, null);
+                    });
+                } catch (RuntimeException e) {
+                    finishTeleport(result, false, e);
+                }
+            }, retired);
+        } catch (RuntimeException e) {
+            finishTeleport(result, false, e);
+        }
+
+        // A stalled server future is not proof of failure. Diagnose it without starting a
+        // competing teleport, cancelling the server's work or blocking a region thread.
+        plugin.runAsyncDelayed(() -> {
+            if (!result.isDone() && pendingTeleport.get() == result
+                    && plugin.getOnlineUserMap().get(getUuid()) == this) {
+                plugin.log(Level.WARNING, "Teleport still pending after 15s for " + getName()
+                        + " to " + target.getWorld().getName() + " ("
+                        + target.getX() + ", " + target.getY() + ", " + target.getZ() + ")");
             }
-            bukkitPlayer.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN);
-        }, this);
+        }, 300L);
+        return result;
+    }
+
+    private void finishTeleport(@NotNull CompletableFuture<Boolean> result, boolean success, Throwable error) {
+        if (!pendingTeleport.compareAndSet(result, null)) {
+            return;
+        }
+        if (error != null) {
+            result.completeExceptionally(error);
+        } else {
+            result.complete(success);
+        }
     }
 
     @Override

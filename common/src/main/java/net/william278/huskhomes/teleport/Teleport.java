@@ -38,6 +38,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.logging.Level;
 
 /**
  * Represents the process of a {@link Teleportable} being teleported to a {@link Target}.
@@ -92,6 +94,9 @@ public class Teleport implements Completable {
     }
 
     private void executeForLocalTeleporter(@NotNull OnlineUser teleporter) throws TeleportationException {
+        if (teleporter.isTeleporting()) {
+            throw new TeleportationException(TeleportationException.Type.ALREADY_WARMING_UP, plugin);
+        }
         if (target instanceof Warp warp && actions.contains(TransactionResolver.Action.WARP_TELEPORT)) {
             final Optional<Warp> route = plugin.getManager().worldBalance().routeWarp(warp, teleporter);
             if (route.isPresent()) {
@@ -111,13 +116,7 @@ public class Teleport implements Completable {
                     ? Optional.of(executor) : username.findLocally(plugin);
             if (localTarget.isPresent()) {
                 fireEvent((event) -> {
-                    performTransactions();
-                    if (updateLastPosition && canReturnToWorld(teleporter)) {
-                        plugin.getDatabase().setLastPosition(teleporter, teleporter.getPosition());
-                    }
-                    teleporter.teleportLocally(localTarget.get().getPosition(), async);
-                    this.displayTeleportingComplete(teleporter);
-                    teleporter.handleInvulnerability();
+                    executeLocalTeleport(teleporter, localTarget.get().getPosition());
                 });
                 return;
             }
@@ -137,25 +136,62 @@ public class Teleport implements Completable {
         }
 
         fireEvent((event) -> {
-            performTransactions();
-            if (updateLastPosition && canReturnToWorld(teleporter)) {
-                plugin.getDatabase().setLastPosition(teleporter, teleporter.getPosition());
-            }
-
             final Position target = (Position) this.target;
             if (!plugin.getSettings().getCrossServer().isEnabled()
                     || target.getServer().equals(plugin.getServerName())) {
                 if (balancedWarp && !target.getWorld().equals(teleporter.getPosition().getWorld())) {
                     plugin.getManager().worldBalance().suppressNextChange(teleporter);
                 }
-                teleporter.teleportLocally(target, async);
-                this.displayTeleportingComplete(teleporter);
-                teleporter.handleInvulnerability();
+                executeLocalTeleport(teleporter, target);
                 return;
             }
 
+            performTransactions();
+            if (updateLastPosition && canReturnToWorld(teleporter)) {
+                plugin.getDatabase().setLastPosition(teleporter, teleporter.getPosition());
+            }
             plugin.getDatabase().setCurrentTeleport(teleporter, this);
             plugin.getBroker().ifPresent(b -> ((PluginMessageBroker) b).changeServer(teleporter, target.getServer()));
+        });
+    }
+
+    private void executeLocalTeleport(@NotNull OnlineUser teleporter, @NotNull Position destination) {
+        try {
+            // An overlapping request is rejected before it can charge or overwrite /back.
+            final CompletableFuture<Boolean> result = teleporter.teleportLocallyAsync(destination, async, () -> {
+                performTransactions();
+                if (updateLastPosition && canReturnToWorld(teleporter)) {
+                    plugin.getDatabase().setLastPosition(teleporter, teleporter.getPosition());
+                }
+            });
+            handleLocalTeleportResult(teleporter, result);
+        } catch (TeleportationException e) {
+            e.displayMessage(executor, teleporter.getName());
+        }
+    }
+
+    /**
+     * Report completion only after the server confirms the move.
+     */
+    public void handleLocalTeleportResult(@NotNull OnlineUser teleporter,
+                                          @NotNull CompletableFuture<Boolean> result) {
+        result.whenComplete((success, error) -> {
+            if (error != null) {
+                plugin.log(Level.WARNING, "Teleport failed for " + teleporter.getName(), error);
+            }
+            if (plugin.getOnlineUserMap().get(teleporter.getUuid()) != teleporter) {
+                return;
+            }
+            // Teleport futures may resolve from a region or chunk worker thread.
+            plugin.runSync(() -> {
+                if (Boolean.TRUE.equals(success) && error == null) {
+                    displayTeleportingComplete(teleporter);
+                    teleporter.handleInvulnerability();
+                } else {
+                    new TeleportationException(TeleportationException.Type.TELEPORTER_INVALID, plugin)
+                            .displayMessage(teleporter, teleporter.getName());
+                }
+            }, teleporter);
         });
     }
 
